@@ -1,6 +1,8 @@
 
 import tkinter as tk
 from tkinter import ttk, messagebox
+from tela_julie import TelaPessoas
+
 
 # CORES DO SISTEMA
 NAVY = "#102D4B"
@@ -30,7 +32,8 @@ class LuauApp(tk.Tk):
         self.minsize(1000, 650)
         self.configure(bg=BG)
 
-        # Dados de exemplo
+        # DADOS DO SISTEMA
+
         self.atividades = [
             ["Vôlei de Praia", "15:00", "20", "Confirmada"],
             ["Caça ao Tesouro", "16:00", "15", "Confirmada"],
@@ -61,9 +64,19 @@ class LuauApp(tk.Tk):
             ["Iluminação", "2", "Equipamento"]
         ]
 
+        # DADOS COMPARTILHADOS COM A INTERFACE DA JULIE
+
+        self.dados_pessoas = {
+            "convidados": [],
+            "organizadores": [],
+            "atividades": self.atividades,
+            "itens": self.itens
+        }
+
         self.botoes_menu = {}
 
         # MENU LATERAL
+
         self.sidebar = tk.Frame(
             self,
             bg=NAVY_DARK,
@@ -73,6 +86,7 @@ class LuauApp(tk.Tk):
         self.sidebar.pack_propagate(False)
 
         # ÁREA PRINCIPAL
+
         self.main = tk.Frame(self, bg=BG)
         self.main.pack(
             side="right",
@@ -108,6 +122,8 @@ class LuauApp(tk.Tk):
 
         opcoes = [
             ("Início", "⌂"),
+            ("Convidados", "♧"),
+            ("Organizadores", "♙"),
             ("Atividades", "▦"),
             ("Inscrições", "♧"),
             ("Alimentos e Bebidas", "♜"),
@@ -141,19 +157,26 @@ class LuauApp(tk.Tk):
 
         tk.Label(
             rodape,
-            text="⚙  Configurações",
+            text="⚙  Organização do Luau",
             bg=NAVY_DARK,
             fg="#C2D0DF",
             font=(FONT, 9)
         ).pack(anchor="w", pady=5)
 
-        tk.Label(
+        tk.Button(
             rodape,
             text="⇥  Sair",
+            command=self.destroy,
             bg=NAVY_DARK,
             fg="#C2D0DF",
-            font=(FONT, 9)
-        ).pack(anchor="w", pady=5)
+            activebackground=NAVY_DARK,
+            activeforeground=WHITE,
+            relief="flat",
+            bd=0,
+            anchor="w",
+            font=(FONT, 9),
+            cursor="hand2"
+        ).pack(fill="x", pady=5)
 
     # NAVEGAÇÃO
 
@@ -175,6 +198,8 @@ class LuauApp(tk.Tk):
 
         telas = {
             "Início": self.tela_inicio,
+            "Convidados": lambda: self.mostrar_pessoas("convidado"),
+            "Organizadores": lambda: self.mostrar_pessoas("organizador"),
             "Atividades": self.tela_atividades,
             "Inscrições": self.tela_inscricoes,
             "Alimentos e Bebidas": self.tela_itens,
@@ -182,12 +207,43 @@ class LuauApp(tk.Tk):
             "Resumo": self.tela_resumo
         }
 
-        telas[nome]()
+        if nome in telas:
+            telas[nome]()
+
+    # INTEGRAÇÃO COM A TELA DA JULIE
+
+    def mostrar_pessoas(self, tipo):
+
+        tela = TelaPessoas(
+            self.main,
+            self.dados_pessoas,
+            self.navegar_integrado,
+            tipo
+        )
+
+        tela.pack(fill="both", expand=True)
+
+    def navegar_integrado(self, pagina):
+
+        paginas = {
+            "inicio": "Início",
+            "convidados": "Convidados",
+            "organizadores": "Organizadores",
+            "atividades": "Atividades",
+            "itens": "Alimentos e Bebidas",
+            "materiais": "Materiais",
+            "resumo": "Resumo"
+        }
+
+        if pagina in paginas:
+            self.mostrar_tela(paginas[pagina])
 
     # CABEÇALHO DAS TELAS
 
-    def cabecalho(self, titulo, descricao, icone,
-                  cor=CORAL, acao=None):
+    def cabecalho(
+        self, titulo, descricao, icone,
+        cor=CORAL, acao=None
+    ):
 
         topo = tk.Frame(self.main, bg=BG)
         topo.pack(fill="x", padx=35, pady=(28, 20))
@@ -237,7 +293,7 @@ class LuauApp(tk.Tk):
                 pady=10
             ).pack(side="right")
 
-    # ÁREA BRANCA DE CONTEÚDO
+    # CARD DE CONTEÚDO
 
     def criar_card(self, parent):
 
@@ -259,7 +315,7 @@ class LuauApp(tk.Tk):
 
         return conteudo
 
-    # BARRA DE PESQUISA
+    # PESQUISA
 
     def pesquisa(self, parent):
 
@@ -389,6 +445,10 @@ class LuauApp(tk.Tk):
         grade.pack(fill="both", expand=True, padx=28, pady=(0, 25))
 
         cartoes = [
+            ("Convidados", "Gerencie os convidados do evento.",
+             CORAL, "#FCE9EC", "♧"),
+            ("Organizadores", "Cadastre os responsáveis pelo luau.",
+             PURPLE, "#EEE9FA", "♙"),
             ("Atividades", "Organize as atividades do evento.",
              CORAL, "#FCE9EC", "▦"),
             ("Inscrições", "Gerencie as inscrições nas atividades.",
@@ -465,10 +525,10 @@ class LuauApp(tk.Tk):
         grade.grid_columnconfigure(0, weight=1)
         grade.grid_columnconfigure(1, weight=1)
 
-        for linha in range(3):
+        for linha in range(4):
             grade.grid_rowconfigure(linha, weight=1)
 
-    # JANELA DE CADASTRO
+    # FORMULÁRIO DE CADASTRO
 
     def formulario(self, titulo, campos):
 
@@ -587,7 +647,6 @@ class LuauApp(tk.Tk):
         area.pack(fill="both", expand=True, padx=35, pady=(0, 28))
 
         conteudo = self.criar_card(area)
-
         pesquisa = self.pesquisa(conteudo)
 
         tabela = self.criar_tabela(
@@ -658,7 +717,6 @@ class LuauApp(tk.Tk):
         area.pack(fill="both", expand=True, padx=35, pady=(0, 28))
 
         conteudo = self.criar_card(area)
-
         pesquisa = self.pesquisa(conteudo)
 
         tabela = self.criar_tabela(
@@ -784,7 +842,8 @@ class LuauApp(tk.Tk):
             conteudo,
             text="Excluir selecionado",
             command=lambda: self.excluir(
-                self.tabela_itens, self.itens,
+                self.tabela_itens,
+                self.itens,
                 "Alimentos e Bebidas"
             ),
             bg="#FCE9EC",
@@ -839,7 +898,6 @@ class LuauApp(tk.Tk):
         area.pack(fill="both", expand=True, padx=35, pady=(0, 28))
 
         conteudo = self.criar_card(area)
-
         pesquisa = self.pesquisa(conteudo)
 
         tabela = self.criar_tabela(
@@ -911,8 +969,10 @@ class LuauApp(tk.Tk):
         cartoes.pack(fill="x", pady=(0, 18))
 
         informacoes = [
-            ("Atividades", len(self.atividades), "#FCE9EC", CORAL),
-            ("Inscrições", len(self.inscricoes), "#FFF3D9", GOLD),
+            ("Convidados", len(self.dados_pessoas["convidados"]), "#FCE9EC", CORAL),
+            ("Organizadores", len(self.dados_pessoas["organizadores"]), "#EEE9FA", PURPLE),
+            ("Atividades", len(self.atividades), "#FFF3D9", GOLD),
+            ("Inscrições", len(self.inscricoes), "#E2F4F8", CYAN),
             ("Alimentos e Bebidas", len(self.itens), "#E1F4EC", GREEN),
             ("Materiais", len(self.materiais), "#EEE9FA", PURPLE)
         ]
@@ -930,7 +990,7 @@ class LuauApp(tk.Tk):
                 side="left",
                 fill="both",
                 expand=True,
-                padx=5
+                padx=4
             )
 
             tk.Label(
@@ -938,16 +998,17 @@ class LuauApp(tk.Tk):
                 text=titulo,
                 bg=fundo,
                 fg=TEXT,
-                font=(FONT, 9, "bold")
-            ).pack(anchor="w", padx=14, pady=(15, 5))
+                font=(FONT, 8, "bold"),
+                wraplength=115
+            ).pack(anchor="w", padx=10, pady=(15, 5))
 
             tk.Label(
                 quadro,
                 text=str(quantidade),
                 bg=fundo,
                 fg=cor,
-                font=(FONT, 27, "bold")
-            ).pack(anchor="w", padx=14)
+                font=(FONT, 25, "bold")
+            ).pack(anchor="w", padx=10)
 
             tk.Label(
                 quadro,
@@ -955,7 +1016,7 @@ class LuauApp(tk.Tk):
                 bg=fundo,
                 fg=MUTED,
                 font=(FONT, 8)
-            ).pack(anchor="w", padx=14, pady=(0, 15))
+            ).pack(anchor="w", padx=10, pady=(0, 15))
 
         painel = tk.Frame(
             area,
@@ -988,6 +1049,8 @@ class LuauApp(tk.Tk):
         )
 
         resumo = [
+            f"• {len(self.dados_pessoas['convidados'])} convidados cadastrados",
+            f"• {len(self.dados_pessoas['organizadores'])} organizadores cadastrados",
             f"• {len(self.atividades)} atividades cadastradas",
             f"• {len(self.inscricoes)} inscrições registradas",
             f"• {total_itens} unidades de alimentos e bebidas",
