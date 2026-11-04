@@ -127,6 +127,7 @@ python -m tkinter
 
 - 📁 **Documentação:** https://docs.google.com/document/d/1Ga3x1aWDGwEelz5g9z7fuLs41-DRnisP8qcn2T6c4AE/edit?usp=sharing
 - 🎨 **Protótipo no Figma:** https://www.figma.com/design/X4fpoP2h1sRjUcDg5Iix5x/Luau---POO?node-id=0-1&t=1oum6a2kbCLSq8Bn-1
+- **Slide inicial:** https://canva.link/c0rvir2b1l70wk6
 
 ---
 
