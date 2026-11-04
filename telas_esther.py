@@ -1,1169 +1,1014 @@
-import inspect
+
 import tkinter as tk
-from tkinter import messagebox, simpledialog
-
-from luau.excecoes import EventoError, DadoInvalidoError
-from luau.inscricao import Inscricao
-from luau.itens.alimento import Alimento
-from luau.itens.bebida import Bebida
-from luau.itens.material import Material
-from luau.itens.gerenciador_itens import GerenciadorItens
-
-try:
-    from atividades.esportiva import AtividadeEsportiva
-    from atividades.recreativa import AtividadeRecreativa
-
-except ImportError:
-
-    class _AtividadeProvisoria:
-        def __init__(self, nome, horario, limite):
-            if not nome.strip():
-                raise DadoInvalidoError(
-                    "O nome da atividade não pode ser vazio."
-                )
-
-            if limite <= 0:
-                raise DadoInvalidoError(
-                    "O limite de participantes deve ser maior que zero."
-                )
-
-            self.nome = nome
-            self.horario = horario
-            self.limite = limite
-            self.status = "Pendente"
-            self.participantes = []
-
-        def verificar_vagas(self):
-            return len(self.participantes) < self.limite
-
-        def adicionar_participante(self, convidado):
-            self.participantes.append(convidado)
-
-        def remover_participante(self, convidado):
-            self.participantes.remove(convidado)
-
-        def descrever(self):
-            return (
-                f"{self.nome} às {self.horario} "
-                f"({len(self.participantes)}/{self.limite} vagas)"
-            )
-
-    class AtividadeEsportiva(_AtividadeProvisoria):
-        pass
-
-    class AtividadeRecreativa(_AtividadeProvisoria):
-        pass
-
-
-# Cores da interface
-AZUL = "#12294A"
-AZUL_ATIVO = "#1E4A8C"
-FUNDO = "#FAF8F6"
-TEXTO = "#1B2433"
-BORDA = "#D5D8DE"
-VERMELHO = "#E8554E"
-ROXO = "#5B3FC8"
-VERDE = "#2F9E6E"
-LARANJA = "#F5A02B"
-AZUL_ICONE = "#0E7FB5"
-
-FONTE = "Georgia"
-ALTURA = 46
-
-CORES_STATUS = {
-    "Confirmado": ("#CDEBD6", "#1F7A4D"),
-    "Pendente": ("#FDE3A7", "#8A5A00")
-}
-
-CORES_CATEGORIA = {
-    "Alimento": ("#CDEBD6", "#1F7A4D"),
-    "Bebida": ("#BFE8CF", "#1F7A4D")
-}
-
-
-def pegar(obj, *nomes, padrao="-"):
-    for nome in nomes:
-        if hasattr(obj, nome):
-            return getattr(obj, nome)
-
-    return padrao
-
-
-def definir(obj, nomes, valor):
-    for nome in nomes:
-        if hasattr(obj, nome):
-            setattr(obj, nome, valor)
-            return
-
-
-def como_lista(fonte):
-    return fonte.listar() if hasattr(fonte, "listar") else list(fonte)
-
-
-NOMES_LIMITE = (
-    "limite",
-    "limite_vagas",
-    "vagas",
-    "capacidade"
-)
-
-
-def criar_atividade(tipo, nome, horario, limite):
-    classe = (
-        AtividadeEsportiva
-        if tipo == "Esportiva"
-        else AtividadeRecreativa
-    )
-
-    conhecidos = {
-        "nome": nome,
-        "horario": horario,
-        "hora": horario
-    }
-
-    for n in NOMES_LIMITE:
-        conhecidos[n] = limite
-
-    argumentos = {}
-
-    for param in inspect.signature(classe.__init__).parameters.values():
-
-        if param.name == "self" or param.kind in (
-            param.VAR_POSITIONAL,
-            param.VAR_KEYWORD
-        ):
-            continue
-
-        if param.name in conhecidos:
-            argumentos[param.name] = conhecidos[param.name]
-
-        elif param.default is param.empty:
-            valor = simpledialog.askstring(
-                "Nova atividade",
-                param.name.replace("_", " ").capitalize() + ":"
-            )
-
-            if valor is None:
-                raise DadoInvalidoError("Cadastro cancelado.")
-
-            argumentos[param.name] = valor
-
-    return classe(**argumentos)
-
-
-def criar_sidebar(pai, ativo, navegar):
-    barra = tk.Frame(pai, bg=AZUL, width=210)
-    barra.pack(side="left", fill="y")
-    barra.pack_propagate(False)
-
-    tk.Label(
-        barra,
-        text="🌺 Luau",
-        bg=AZUL,
-        fg="white",
-        font=(FONTE, 22)
-    ).pack(anchor="w", padx=15, pady=25)
-
-    def item(chave, texto, lado):
-        cor = AZUL_ATIVO if chave == ativo else AZUL
-
-        botao = tk.Label(
-            barra,
-            text=texto,
-            bg=cor,
-            fg="white",
-            font=(FONTE, 11),
-            anchor="w",
-            padx=12,
-            pady=8,
-            cursor="hand2"
-        )
-
-        botao.pack(side=lado, fill="x", padx=10, pady=2)
-
-        botao.bind(
-            "<Button-1>",
-            lambda e: navegar(chave)
-        )
-
-    menu = [
-        ("inicio", "🏠  Início"),
-        ("convidados", "👥  Convidados"),
-        ("atividades", "📅  Atividades"),
-        ("itens", "🍴  Comida de Bebidas"),
-        ("materiais", "📦  Materiais"),
-        ("resumo", "📄  Resumo")
-    ]
-
-    for chave, texto in menu:
-        item(chave, texto, "top")
-
-    item("sair", "⎋  Sair", "bottom")
-    item("configuracao", "⚙  Configuração", "bottom")
-
-
-def bolinha(pai, cor, emoji, tamanho, fundo):
-    c = tk.Canvas(
-        pai,
-        width=tamanho,
-        height=tamanho,
-        bg=fundo,
-        highlightthickness=0
-    )
-
-    c.create_oval(
-        1,
-        1,
-        tamanho - 1,
-        tamanho - 1,
-        fill=cor,
-        outline=cor
-    )
-
-    c.create_text(
-        tamanho / 2,
-        tamanho / 2,
-        text=emoji,
-        fill="white",
-        font=(FONTE, tamanho // 3)
-    )
-
-    return c
-
-
-def cabecalho(
-    pai,
-    cor,
-    emoji,
-    titulo,
-    subtitulo,
-    botao=None,
-    cor_botao=None,
-    comando=None
-):
-    topo = tk.Frame(pai, bg=FUNDO)
-    topo.pack(fill="x", pady=(0, 15))
-
-    bolinha(
-        topo,
-        cor,
-        emoji,
-        64,
-        FUNDO
-    ).pack(side="left")
-
-    textos = tk.Frame(topo, bg=FUNDO)
-    textos.pack(side="left", padx=15)
-
-    tk.Label(
-        textos,
-        text=titulo,
-        bg=FUNDO,
-        fg=TEXTO,
-        font=("Arial", 22, "bold")
-    ).pack(anchor="w")
-
-    tk.Label(
-        textos,
-        text=subtitulo,
-        bg=FUNDO,
-        fg=AZUL,
-        font=(FONTE, 12)
-    ).pack(anchor="w")
-
-    if botao:
-        tk.Button(
-            topo,
-            text=botao,
-            bg=cor_botao,
-            fg="white",
-            font=(FONTE, 11, "bold"),
-            relief="flat",
-            padx=15,
-            pady=6,
-            cursor="hand2",
-            command=comando
-        ).pack(side="right", anchor="n")
-
-
-class TelaTabela(tk.Frame):
-    CHAVE = ""
-    COR_ICONE = VERMELHO
-    ICONE = "📅"
-    TITULO = ""
-    SUBTITULO = ""
-    BOTAO = ""
-    COR_BOTAO = ROXO
-    COR_CABECALHO = "#D9D9D9"
-    COLUNAS = []
-    POR_PAGINA = 5
-
-    def __init__(self, janela, dados, navegar):
-        super().__init__(janela, bg=FUNDO)
-
-        self.dados = dados
-        self.pagina = 1
-
-        criar_sidebar(self, self.CHAVE, navegar)
-
-        area = tk.Frame(self, bg=FUNDO)
-
-        area.pack(
-            side="left",
-            fill="both",
-            expand=True,
-            padx=34,
-            pady=26
-        )
-
-        cabecalho(
-            area,
-            self.COR_ICONE,
-            self.ICONE,
-            self.TITULO,
-            self.SUBTITULO,
-            self.BOTAO,
-            self.COR_BOTAO,
-            self.novo
-        )
-
-        busca = tk.Frame(
-            area,
-            bg="white",
-            highlightbackground=BORDA,
-            highlightthickness=1
-        )
-
-        busca.pack(fill="x", pady=(0, 12))
-
-        tk.Label(
-            busca,
-            text="🔍",
-            bg="white",
-            fg="gray"
-        ).pack(side="left", padx=10, pady=8)
-
-        self.entrada = tk.Entry(
-            busca,
-            bd=0,
-            bg="white",
-            font=(FONTE, 12)
-        )
-
-        self.entrada.pack(side="left", fill="x", expand=True)
-
-        self.entrada.insert(0, "Buscar por nome...")
-
-        self.entrada.bind(
-            "<FocusIn>",
-            self.limpar_busca
-        )
-
-        self.entrada.bind(
-            "<KeyRelease>",
-            lambda e: self.ir(1)
-        )
-
-        self.extra(area)
-
-        self.cab_tabela = tk.Frame(area, bg=FUNDO)
-        self.cab_tabela.pack(fill="x")
-
-        self.corpo = tk.Frame(area, bg=FUNDO)
-        self.corpo.pack(fill="x", pady=4)
-
-        self.rodape = tk.Frame(area, bg=FUNDO)
-        self.rodape.pack(fill="x")
-
-        celulas = self.criar_linha(
-            self.cab_tabela,
-            self.COR_CABECALHO,
-            52,
-            self.COR_CABECALHO
-        )
-
-        for celula, (titulo, largura) in zip(
-            celulas,
-            self.COLUNAS
-        ):
-            tk.Label(
-                celula,
-                text=titulo,
-                bg=self.COR_CABECALHO,
-                fg=TEXTO,
-                font=(FONTE, 12, "bold"),
-                justify="left"
-            ).pack(side="left", padx=10)
-
-    def extra(self, area):
-        pass
-
-    def limpar_busca(self, evento):
-        if self.entrada.get() == "Buscar por nome...":
-            self.entrada.delete(0, "end")
-
-    def termo(self):
-        texto = self.entrada.get().strip().lower()
-
-        if texto == "buscar por nome...":
-            return ""
-
-        return texto
-
-    def criar_linha(self, pai, cor, altura, borda):
-        linha = tk.Frame(
-            pai,
-            bg=cor,
-            height=altura,
-            highlightbackground=borda,
-            highlightthickness=1
-        )
-
-        linha.pack(fill="x", pady=2)
-
-        celulas = []
-
-        for titulo, largura in self.COLUNAS:
-            celula = tk.Frame(
-                linha,
-                bg=cor,
-                width=largura,
-                height=altura
-            )
-
-            celula.pack(side="left")
-            celula.pack_propagate(False)
-
-            celulas.append(celula)
-
-        return celulas
-
-    def texto(self, celula, valor, negrito=False):
-        estilo = "bold" if negrito else "normal"
-
-        tk.Label(
-            celula,
-            text=valor,
-            bg="white",
-            fg=TEXTO,
-            font=(FONTE, 12, estilo)
-        ).pack(side="left", padx=10)
-
-    def badge(self, celula, valor, fundo, letra):
-        tk.Label(
-            celula,
-            text=valor,
-            bg=fundo,
-            fg=letra,
-            font=("Arial", 9, "bold"),
-            padx=10,
-            pady=2
-        ).pack(side="left", padx=10)
-
-    def acoes(self, celula, obj):
-        lapis = tk.Label(
-            celula,
-            text="✎",
-            bg="white",
-            fg=AZUL,
-            font=("Arial", 14),
-            cursor="hand2"
-        )
-
-        lapis.pack(side="left", padx=(10, 12))
-
-        lapis.bind(
-            "<Button-1>",
-            lambda e: self.editar(obj)
-        )
-
-        lixo = tk.Label(
-            celula,
-            text="🗑",
-            bg="white",
-            fg=VERMELHO,
-            font=("Arial", 13),
-            cursor="hand2"
-        )
-
-        lixo.pack(side="left")
-
-        lixo.bind(
-            "<Button-1>",
-            lambda e: self.excluir(obj)
-        )
-
-    def atualizar(self):
-        lista = self.buscar(self.termo())
-
-        self.total = max(
-            1,
-            -(-len(lista) // self.POR_PAGINA)
-        )
-
-        self.pagina = min(self.pagina, self.total)
-
-        for widget in self.corpo.winfo_children():
-            widget.destroy()
-
-        inicio = (self.pagina - 1) * self.POR_PAGINA
-
-        for obj in lista[inicio:inicio + self.POR_PAGINA]:
-            celulas = self.criar_linha(
-                self.corpo,
-                "white",
-                ALTURA,
-                BORDA
-            )
-
-            self.preencher(obj, celulas)
-
-        self.desenhar_paginas()
-
-    def desenhar_paginas(self):
-        for widget in self.rodape.winfo_children():
-            widget.destroy()
-
-        botoes = [("›", self.pagina + 1)]
-
-        botoes += [
-            (str(i), i)
-            for i in range(self.total, 0, -1)
+from tkinter import ttk, messagebox
+
+# CORES DO SISTEMA
+NAVY = "#102D4B"
+NAVY_DARK = "#0B223B"
+BLUE = "#1C5687"
+CORAL = "#F05B70"
+GOLD = "#F5A623"
+GREEN = "#2DA77A"
+PURPLE = "#7150C8"
+CYAN = "#1597B5"
+BG = "#F4F6F9"
+WHITE = "#FFFFFF"
+TEXT = "#152B43"
+MUTED = "#718096"
+BORDER = "#E2E7ED"
+
+FONT = "Segoe UI"
+
+
+class LuauApp(tk.Tk):
+
+    def __init__(self):
+        super().__init__()
+
+        self.title("Luau - Organização de Eventos")
+        self.geometry("1250x750")
+        self.minsize(1000, 650)
+        self.configure(bg=BG)
+
+        # Dados de exemplo
+        self.atividades = [
+            ["Vôlei de Praia", "15:00", "20", "Confirmada"],
+            ["Caça ao Tesouro", "16:00", "15", "Confirmada"],
+            ["Aula de Dança", "17:00", "25", "Pendente"],
+            ["Futebol de Areia", "18:00", "22", "Confirmada"],
+            ["Karaokê", "20:00", "30", "Pendente"]
         ]
 
-        botoes += [("‹", self.pagina - 1)]
+        self.inscricoes = [
+            ["Ana Silva", "Vôlei de Praia"],
+            ["Bruno Santos", "Caça ao Tesouro"],
+            ["Carla Souza", "Aula de Dança"]
+        ]
 
-        for texto, destino in botoes:
-            ativo = (
-                destino == self.pagina
-                and texto not in ("‹", "›")
+        self.itens = [
+            ["Hambúrguer", "50", "Alimento"],
+            ["Refrigerante", "30", "Bebida"],
+            ["Água", "50", "Bebida"],
+            ["Frutas", "20", "Alimento"],
+            ["Salgadinhos", "40", "Alimento"]
+        ]
+
+        self.materiais = [
+            ["Mesas", "10", "Estrutura"],
+            ["Cadeiras", "50", "Estrutura"],
+            ["Decoração", "1", "Decoração"],
+            ["Caixas Térmicas", "5", "Equipamento"],
+            ["Iluminação", "2", "Equipamento"]
+        ]
+
+        self.botoes_menu = {}
+
+        # MENU LATERAL
+        self.sidebar = tk.Frame(
+            self,
+            bg=NAVY_DARK,
+            width=205
+        )
+        self.sidebar.pack(side="left", fill="y")
+        self.sidebar.pack_propagate(False)
+
+        # ÁREA PRINCIPAL
+        self.main = tk.Frame(self, bg=BG)
+        self.main.pack(
+            side="right",
+            fill="both",
+            expand=True
+        )
+
+        self.criar_menu()
+        self.mostrar_tela("Início")
+
+    # MENU LATERAL
+
+    def criar_menu(self):
+
+        logo = tk.Frame(self.sidebar, bg=NAVY_DARK)
+        logo.pack(fill="x", padx=18, pady=(25, 35))
+
+        tk.Label(
+            logo,
+            text="🌺",
+            bg=NAVY_DARK,
+            fg=CORAL,
+            font=(FONT, 23)
+        ).pack(side="left")
+
+        tk.Label(
+            logo,
+            text="Luau",
+            bg=NAVY_DARK,
+            fg=WHITE,
+            font=(FONT, 19, "bold")
+        ).pack(side="left", padx=8)
+
+        opcoes = [
+            ("Início", "⌂"),
+            ("Atividades", "▦"),
+            ("Inscrições", "♧"),
+            ("Alimentos e Bebidas", "♜"),
+            ("Materiais", "⬡"),
+            ("Resumo", "▤")
+        ]
+
+        for nome, icone in opcoes:
+
+            botao = tk.Button(
+                self.sidebar,
+                text=f"  {icone}   {nome}",
+                anchor="w",
+                bd=0,
+                bg=NAVY_DARK,
+                fg=WHITE,
+                activebackground=BLUE,
+                activeforeground=WHITE,
+                font=(FONT, 10),
+                padx=12,
+                pady=12,
+                cursor="hand2",
+                command=lambda n=nome: self.mostrar_tela(n)
             )
 
-            b = tk.Label(
-                self.rodape,
-                text=texto,
-                width=3,
+            botao.pack(fill="x", padx=12, pady=3)
+            self.botoes_menu[nome] = botao
+
+        rodape = tk.Frame(self.sidebar, bg=NAVY_DARK)
+        rodape.pack(side="bottom", fill="x", padx=20, pady=20)
+
+        tk.Label(
+            rodape,
+            text="⚙  Configurações",
+            bg=NAVY_DARK,
+            fg="#C2D0DF",
+            font=(FONT, 9)
+        ).pack(anchor="w", pady=5)
+
+        tk.Label(
+            rodape,
+            text="⇥  Sair",
+            bg=NAVY_DARK,
+            fg="#C2D0DF",
+            font=(FONT, 9)
+        ).pack(anchor="w", pady=5)
+
+    # NAVEGAÇÃO
+
+    def limpar_tela(self):
+
+        for widget in self.main.winfo_children():
+            widget.destroy()
+
+    def mostrar_tela(self, nome):
+
+        for pagina, botao in self.botoes_menu.items():
+
+            if pagina == nome:
+                botao.configure(bg=BLUE)
+            else:
+                botao.configure(bg=NAVY_DARK)
+
+        self.limpar_tela()
+
+        telas = {
+            "Início": self.tela_inicio,
+            "Atividades": self.tela_atividades,
+            "Inscrições": self.tela_inscricoes,
+            "Alimentos e Bebidas": self.tela_itens,
+            "Materiais": self.tela_materiais,
+            "Resumo": self.tela_resumo
+        }
+
+        telas[nome]()
+
+    # CABEÇALHO DAS TELAS
+
+    def cabecalho(self, titulo, descricao, icone,
+                  cor=CORAL, acao=None):
+
+        topo = tk.Frame(self.main, bg=BG)
+        topo.pack(fill="x", padx=35, pady=(28, 20))
+
+        tk.Label(
+            topo,
+            text=icone,
+            bg=cor,
+            fg=WHITE,
+            font=(FONT, 19, "bold"),
+            width=3,
+            height=1
+        ).pack(side="left", padx=(0, 15), ipady=5)
+
+        textos = tk.Frame(topo, bg=BG)
+        textos.pack(side="left", fill="x", expand=True)
+
+        tk.Label(
+            textos,
+            text=titulo,
+            bg=BG,
+            fg=TEXT,
+            font=(FONT, 21, "bold")
+        ).pack(anchor="w")
+
+        tk.Label(
+            textos,
+            text=descricao,
+            bg=BG,
+            fg=MUTED,
+            font=(FONT, 9)
+        ).pack(anchor="w", pady=(3, 0))
+
+        if acao:
+
+            tk.Button(
+                topo,
+                text=acao[0],
+                command=acao[1],
+                bg=CORAL,
+                fg=WHITE,
+                activebackground="#D94B60",
+                bd=0,
                 cursor="hand2",
-                bg=AZUL if ativo else "white",
-                fg="white" if ativo else TEXTO,
-                highlightbackground=BORDA,
+                font=(FONT, 9, "bold"),
+                padx=16,
+                pady=10
+            ).pack(side="right")
+
+    # ÁREA BRANCA DE CONTEÚDO
+
+    def criar_card(self, parent):
+
+        card = tk.Frame(
+            parent,
+            bg=WHITE,
+            highlightbackground=BORDER,
+            highlightthickness=1
+        )
+        card.pack(fill="both", expand=True)
+
+        conteudo = tk.Frame(card, bg=WHITE)
+        conteudo.pack(
+            fill="both",
+            expand=True,
+            padx=18,
+            pady=18
+        )
+
+        return conteudo
+
+    # BARRA DE PESQUISA
+
+    def pesquisa(self, parent):
+
+        campo = tk.Entry(
+            parent,
+            font=(FONT, 10),
+            bg=WHITE,
+            fg=TEXT,
+            relief="solid",
+            bd=1
+        )
+
+        campo.pack(fill="x", pady=(0, 15), ipady=8, padx=2)
+        campo.insert(0, "Buscar por nome...")
+
+        campo.bind(
+            "<FocusIn>",
+            lambda e: campo.delete(0, "end")
+            if campo.get() == "Buscar por nome..." else None
+        )
+
+        return campo
+
+    # TABELAS
+
+    def criar_tabela(self, parent, colunas, dados):
+
+        estilo = ttk.Style()
+        estilo.theme_use("clam")
+
+        estilo.configure(
+            "Luau.Treeview",
+            background=WHITE,
+            foreground=TEXT,
+            fieldbackground=WHITE,
+            rowheight=36,
+            font=(FONT, 9),
+            borderwidth=0
+        )
+
+        estilo.configure(
+            "Luau.Treeview.Heading",
+            background="#F0F3F7",
+            foreground=NAVY,
+            font=(FONT, 9, "bold"),
+            relief="flat",
+            padding=9
+        )
+
+        tabela = ttk.Treeview(
+            parent,
+            columns=colunas,
+            show="headings",
+            style="Luau.Treeview"
+        )
+
+        for coluna in colunas:
+            tabela.heading(coluna, text=coluna)
+            tabela.column(coluna, width=160, anchor="w")
+
+        for dado in dados:
+            tabela.insert("", "end", values=dado)
+
+        tabela.pack(fill="both", expand=True)
+
+        return tabela
+
+    def filtrar_tabela(self, tabela, consulta, dados):
+
+        for item in tabela.get_children():
+            tabela.delete(item)
+
+        consulta = consulta.lower().strip()
+
+        for dado in dados:
+
+            texto = " ".join(map(str, dado)).lower()
+
+            if consulta in texto:
+                tabela.insert("", "end", values=dado)
+
+    # TELA INICIAL
+
+    def tela_inicio(self):
+
+        banner = tk.Frame(
+            self.main,
+            bg=NAVY,
+            height=190
+        )
+        banner.pack(fill="x", padx=28, pady=(22, 20))
+        banner.pack_propagate(False)
+
+        tk.Label(
+            banner,
+            text="🌴       🌺",
+            bg=NAVY,
+            fg="#F8A58E",
+            font=(FONT, 25)
+        ).pack(pady=(15, 0))
+
+        tk.Label(
+            banner,
+            text="Organização do",
+            bg=NAVY,
+            fg=WHITE,
+            font=(FONT, 13)
+        ).pack()
+
+        tk.Label(
+            banner,
+            text="Luau",
+            bg=NAVY,
+            fg=WHITE,
+            font=("Segoe Script", 37, "italic", "bold")
+        ).pack()
+
+        tk.Label(
+            banner,
+            text="Planeje, organize e aproveite cada momento!",
+            bg=NAVY,
+            fg="#F7D9D2",
+            font=(FONT, 10)
+        ).pack()
+
+        grade = tk.Frame(self.main, bg=BG)
+        grade.pack(fill="both", expand=True, padx=28, pady=(0, 25))
+
+        cartoes = [
+            ("Atividades", "Organize as atividades do evento.",
+             CORAL, "#FCE9EC", "▦"),
+            ("Inscrições", "Gerencie as inscrições nas atividades.",
+             GOLD, "#FFF3D9", "♧"),
+            ("Alimentos e Bebidas", "Controle os alimentos e bebidas.",
+             GREEN, "#E1F4EC", "♜"),
+            ("Materiais", "Gerencie os materiais necessários.",
+             PURPLE, "#EEE9FA", "⬡"),
+            ("Resumo", "Veja um panorama geral do seu luau.",
+             CYAN, "#E2F4F8", "▤")
+        ]
+
+        for i, item in enumerate(cartoes):
+
+            nome, descricao, cor, fundo, icone = item
+
+            linha = i // 2
+            coluna = i % 2
+
+            quadro = tk.Frame(
+                grade,
+                bg=fundo,
+                highlightbackground=BORDER,
                 highlightthickness=1
             )
 
-            b.pack(side="right", padx=3)
-
-            b.bind(
-                "<Button-1>",
-                lambda e, d=destino: self.ir(d)
+            quadro.grid(
+                row=linha,
+                column=coluna,
+                sticky="nsew",
+                padx=8,
+                pady=8
             )
-
-    def ir(self, pagina):
-        self.pagina = max(
-            1,
-            min(getattr(self, "total", 1), pagina)
-        )
-
-        self.atualizar()
-
-
-class TelaAtividades(TelaTabela):
-    CHAVE = "atividades"
-    TITULO = "Atividades"
-    SUBTITULO = "organize as atividades que acontecerão no luau"
-    BOTAO = "+ Nova Atividade"
-
-    COLUNAS = [
-        ("Nome", 250),
-        ("Horário", 140),
-        ("Limite de\nparticipantes", 190),
-        ("Status", 170),
-        ("Ações", 110)
-    ]
-
-    def buscar(self, termo):
-        return [
-            a
-            for a in como_lista(self.dados["atividades"])
-            if termo in a.nome.lower()
-        ]
-
-    def preencher(self, a, c):
-        self.texto(c[0], a.nome)
-        self.texto(c[1], pegar(a, "horario"))
-        self.texto(c[2], pegar(a, *NOMES_LIMITE))
-
-        status = pegar(a, "status", padrao="Pendente")
-
-        fundo, letra = CORES_STATUS.get(
-            status,
-            CORES_STATUS["Pendente"]
-        )
-
-        self.badge(c[3], status, fundo, letra)
-        self.acoes(c[4], a)
-
-        rotulo = c[0].winfo_children()[0]
-
-        rotulo.config(cursor="hand2")
-
-        rotulo.bind(
-            "<Button-1>",
-            lambda e: self.inscrever(a)
-        )
-
-    def inscrever(self, a):
-        nome = simpledialog.askstring(
-            "Inscrição",
-            a.descrever() + "\n\nNome do convidado para inscrever:"
-        )
-
-        if not nome:
-            return
-
-        achados = [
-            c
-            for c in como_lista(self.dados["convidados"])
-            if c.nome.lower() == nome.strip().lower()
-        ]
-
-        if not achados:
-            messagebox.showerror(
-                "Erro",
-                "Convidado não encontrado."
-            )
-
-            return
-
-        try:
-            Inscricao(achados[0], a).registrar()
-
-            messagebox.showinfo(
-                "Inscrição",
-                "Inscrição registrada!"
-            )
-
-        except EventoError as erro:
-            messagebox.showerror("Erro", str(erro))
-
-    def novo(self):
-        nome = simpledialog.askstring(
-            "Nova atividade",
-            "Nome da atividade:"
-        )
-
-        horario = simpledialog.askstring(
-            "Nova atividade",
-            "Horário (ex: 15:00):"
-        )
-
-        limite = simpledialog.askinteger(
-            "Nova atividade",
-            "Limite de participantes:"
-        )
-
-        if None in (nome, horario, limite):
-            return
-
-        esportiva = messagebox.askyesno(
-            "Nova atividade",
-            "É uma atividade esportiva?\n(Não = recreativa)"
-        )
-
-        tipo = "Esportiva" if esportiva else "Recreativa"
-
-        try:
-            self.dados["atividades"].append(
-                criar_atividade(tipo, nome, horario, limite)
-            )
-
-        except (EventoError, TypeError) as erro:
-            messagebox.showerror("Erro", str(erro))
-
-        self.atualizar()
-
-    def editar(self, a):
-        nome = simpledialog.askstring(
-            "Editar",
-            "Nome:",
-            initialvalue=a.nome
-        )
-
-        horario = simpledialog.askstring(
-            "Editar",
-            "Horário:",
-            initialvalue=pegar(a, "horario", padrao="")
-        )
-
-        limite = simpledialog.askinteger(
-            "Editar",
-            "Limite de participantes:",
-            initialvalue=pegar(a, *NOMES_LIMITE, padrao=0)
-        )
-
-        if None in (nome, horario, limite):
-            return
-
-        try:
-            a.nome = nome
-
-            definir(a, ("horario",), horario)
-            definir(a, NOMES_LIMITE, limite)
-
-        except (EventoError, AttributeError) as erro:
-            messagebox.showerror("Erro", str(erro))
-
-        self.atualizar()
-
-    def excluir(self, a):
-        if messagebox.askyesno(
-            "Excluir",
-            f"Excluir a atividade '{a.nome}'?"
-        ):
-            self.dados["atividades"].remove(a)
-            self.atualizar()
-
-
-class TelaItens(TelaTabela):
-    CHAVE = "itens"
-    COR_ICONE = AZUL_ICONE
-    ICONE = "🥤"
-    TITULO = "Alimentos e Bebidas"
-    SUBTITULO = "Controle os alimentos e bebidas do evento."
-    BOTAO = "+ Novo item"
-    COR_BOTAO = VERDE
-    COR_CABECALHO = "#E3E8EF"
-
-    COLUNAS = [
-        ("Nome", 300),
-        ("Quantidade", 190),
-        ("Categoria", 230),
-        ("Ações", 140)
-    ]
-
-    filtro = "Todos"
-
-    def extra(self, area):
-        abas = tk.Frame(area, bg=FUNDO)
-        abas.pack(fill="x", pady=(0, 10))
-
-        self.abas = {}
-
-        for nome in ("Todos", "Alimentos", "Bebidas"):
-            aba = tk.Label(
-                abas,
-                text=nome,
-                font=(FONTE, 11, "bold"),
-                padx=22,
-                pady=6,
-                cursor="hand2"
-            )
-
-            aba.pack(side="left", padx=(0, 10))
-
-            aba.bind(
-                "<Button-1>",
-                lambda e, n=nome: self.trocar_aba(n)
-            )
-
-            self.abas[nome] = aba
-
-        self.pintar_abas()
-
-    def trocar_aba(self, nome):
-        self.filtro = nome
-
-        self.pintar_abas()
-        self.ir(1)
-
-    def pintar_abas(self):
-        for nome, aba in self.abas.items():
-
-            if nome == self.filtro:
-                aba.config(bg="#1B7FC4", fg="white")
-
-            else:
-                aba.config(bg="#DCE6F2", fg="#2B5C8A")
-
-    def buscar(self, termo):
-        categorias = {
-            "Todos": ("Alimento", "Bebida"),
-            "Alimentos": ("Alimento",),
-            "Bebidas": ("Bebida",)
-        }
-
-        return self.dados["itens"].buscar_por_nome(
-            termo,
-            *categorias[self.filtro]
-        )
-
-    def preencher(self, item, c):
-        self.texto(c[0], item.nome, True)
-        self.texto(c[1], item.quantidade)
-
-        fundo, letra = CORES_CATEGORIA[item.categoria]
-
-        self.badge(c[2], item.categoria, fundo, letra)
-        self.acoes(c[3], item)
-
-        c[0].winfo_children()[0].bind(
-            "<Button-1>",
-            lambda e: messagebox.showinfo(
-                "Detalhes",
-                item.descrever()
-            )
-        )
-
-    def novo(self):
-        nome = simpledialog.askstring(
-            "Novo item",
-            "Nome do item:"
-        )
-
-        quantidade = simpledialog.askinteger(
-            "Novo item",
-            "Quantidade:"
-        )
-
-        if nome is None or quantidade is None:
-            return
-
-        bebida = messagebox.askyesno(
-            "Novo item",
-            "É uma bebida?\n(Não = alimento)"
-        )
-
-        try:
-            if bebida:
-                item = Bebida(nome, quantidade)
-
-            else:
-                item = Alimento(nome, quantidade)
-
-            self.dados["itens"].cadastrar(item)
-
-        except EventoError as erro:
-            messagebox.showerror("Erro", str(erro))
-
-        self.atualizar()
-
-    def editar(self, item):
-        nome = simpledialog.askstring(
-            "Editar",
-            "Nome:",
-            initialvalue=item.nome
-        )
-
-        quantidade = simpledialog.askinteger(
-            "Editar",
-            "Quantidade:",
-            initialvalue=item.quantidade
-        )
-
-        if nome is None or quantidade is None:
-            return
-
-        try:
-            item.nome = nome
-            item.definir_quantidade(quantidade)
-
-        except EventoError as erro:
-            messagebox.showerror("Erro", str(erro))
-
-        self.atualizar()
-
-    def excluir(self, item):
-        if messagebox.askyesno(
-            "Excluir",
-            f"Excluir '{item.nome}'?"
-        ):
-            self.dados["itens"].excluir(item.nome)
-            self.atualizar()
-
-
-class TelaMateriais(TelaItens):
-    CHAVE = "materiais"
-    COR_ICONE = VERMELHO
-    ICONE = "📅"
-    TITULO = "Materiais"
-    SUBTITULO = "organize as atividades que acontecerão no luau"
-    BOTAO = "+ Nova Atividade"
-    COR_BOTAO = ROXO
-    COR_CABECALHO = "#D9D9D9"
-
-    def extra(self, area):
-        pass
-
-    def buscar(self, termo):
-        return self.dados["itens"].buscar_por_nome(
-            termo,
-            "Material"
-        )
-
-    def preencher(self, m, c):
-        self.texto(c[0], m.nome)
-        self.texto(c[1], m.quantidade)
-        self.texto(c[2], m.categoria)
-
-        self.acoes(c[3], m)
-
-    def novo(self):
-        nome = simpledialog.askstring(
-            "Novo material",
-            "Nome do material:"
-        )
-
-        quantidade = simpledialog.askinteger(
-            "Novo material",
-            "Quantidade:"
-        )
-
-        if nome is None or quantidade is None:
-            return
-
-        try:
-            self.dados["itens"].cadastrar(
-                Material(nome, quantidade)
-            )
-
-        except EventoError as erro:
-            messagebox.showerror("Erro", str(erro))
-
-        self.atualizar()
-
-
-class TelaResumo(tk.Frame):
-    def __init__(self, janela, dados, navegar):
-        super().__init__(janela, bg=FUNDO)
-
-        self.dados = dados
-
-        criar_sidebar(self, "resumo", navegar)
-
-        area = tk.Frame(self, bg=FUNDO)
-
-        area.pack(
-            side="left",
-            fill="both",
-            expand=True,
-            padx=34,
-            pady=26
-        )
-
-        cabecalho(
-            area,
-            AZUL_ICONE,
-            "📋",
-            "Resumo do luau",
-            "Confira como está a organização do evento"
-        )
-
-        grade = tk.Frame(area, bg=FUNDO)
-        grade.pack(expand=True)
-
-        cards = [
-            (
-                "convidados",
-                "Convidados",
-                "Cadastrados",
-                "#FADADD",
-                VERMELHO,
-                "👥"
-            ),
-            (
-                "atividades",
-                "Atividades",
-                "Cadastradas",
-                "#FDE9C4",
-                LARANJA,
-                "📅"
-            ),
-            (
-                "comida",
-                "Comida e Bebida",
-                "Itens cadastrados",
-                "#CDEBD6",
-                VERDE,
-                "🍴"
-            ),
-            (
-                "materiais",
-                "Materiais",
-                "Itens cadastrados",
-                "#DDD6F5",
-                ROXO,
-                "📦"
-            )
-        ]
-
-        self.numeros = {}
-
-        for i, (
-            chave,
-            titulo,
-            rodape,
-            fundo,
-            cor,
-            emoji
-        ) in enumerate(cards):
-
-            card = tk.Frame(
-                grade,
-                bg=fundo,
-                width=270,
-                height=190
-            )
-
-            card.grid(
-                row=i // 2,
-                column=i % 2,
-                padx=45,
-                pady=20
-            )
-
-            card.pack_propagate(False)
-
-            bolinha(
-                card,
-                cor,
-                emoji,
-                46,
-                fundo
-            ).pack(pady=(15, 3))
 
             tk.Label(
-                card,
+                quadro,
+                text=icone,
+                bg=cor,
+                fg=WHITE,
+                font=(FONT, 20, "bold"),
+                width=3,
+                height=1
+            ).pack(anchor="w", padx=18, pady=(16, 10))
+
+            tk.Label(
+                quadro,
+                text=nome,
+                bg=fundo,
+                fg=TEXT,
+                font=(FONT, 13, "bold")
+            ).pack(anchor="w", padx=18)
+
+            tk.Label(
+                quadro,
+                text=descricao,
+                bg=fundo,
+                fg="#536477",
+                font=(FONT, 9)
+            ).pack(anchor="w", padx=18, pady=7)
+
+            tk.Button(
+                quadro,
+                text="Abrir  →",
+                bg=cor,
+                fg=WHITE,
+                bd=0,
+                cursor="hand2",
+                command=lambda n=nome: self.mostrar_tela(n),
+                font=(FONT, 9, "bold"),
+                padx=12,
+                pady=7
+            ).pack(anchor="e", padx=18, pady=(0, 15))
+
+        grade.grid_columnconfigure(0, weight=1)
+        grade.grid_columnconfigure(1, weight=1)
+
+        for linha in range(3):
+            grade.grid_rowconfigure(linha, weight=1)
+
+    # JANELA DE CADASTRO
+
+    def formulario(self, titulo, campos):
+
+        janela = tk.Toplevel(self)
+        janela.title(titulo)
+        janela.geometry("390x430")
+        janela.configure(bg=WHITE)
+        janela.resizable(False, False)
+        janela.transient(self)
+        janela.grab_set()
+
+        tk.Label(
+            janela,
+            text=titulo,
+            bg=WHITE,
+            fg=NAVY,
+            font=(FONT, 16, "bold")
+        ).pack(anchor="w", padx=22, pady=20)
+
+        entradas = []
+
+        for nome, valor_padrao in campos:
+
+            tk.Label(
+                janela,
+                text=nome,
+                bg=WHITE,
+                fg=MUTED,
+                font=(FONT, 9, "bold")
+            ).pack(anchor="w", padx=22)
+
+            entrada = tk.Entry(
+                janela,
+                font=(FONT, 10),
+                relief="solid",
+                bd=1
+            )
+
+            entrada.pack(
+                fill="x",
+                padx=22,
+                pady=(4, 12),
+                ipady=5
+            )
+
+            entrada.insert(0, valor_padrao)
+            entradas.append(entrada)
+
+        resultado = {"dados": None}
+
+        def salvar():
+
+            resultado["dados"] = [
+                entrada.get().strip()
+                for entrada in entradas
+            ]
+
+            janela.destroy()
+
+        tk.Button(
+            janela,
+            text="Salvar cadastro",
+            command=salvar,
+            bg=CORAL,
+            fg=WHITE,
+            bd=0,
+            font=(FONT, 10, "bold"),
+            padx=20,
+            pady=10
+        ).pack(anchor="e", padx=22, pady=15)
+
+        self.wait_window(janela)
+
+        return resultado["dados"]
+
+    # EXCLUIR REGISTRO
+
+    def excluir(self, tabela, lista, pagina):
+
+        selecionado = tabela.selection()
+
+        if not selecionado:
+            messagebox.showwarning(
+                "Atenção",
+                "Selecione um registro para excluir."
+            )
+            return
+
+        valores = list(
+            tabela.item(selecionado[0], "values")
+        )
+
+        if messagebox.askyesno(
+            "Confirmar exclusão",
+            "Deseja realmente excluir este registro?"
+        ):
+
+            if valores in lista:
+                lista.remove(valores)
+
+            self.mostrar_tela(pagina)
+
+    # ATIVIDADES
+
+    def tela_atividades(self):
+
+        self.cabecalho(
+            "Atividades",
+            "Organize as atividades que acontecerão no luau.",
+            "▦",
+            CORAL,
+            ("＋ Nova Atividade", self.adicionar_atividade)
+        )
+
+        area = tk.Frame(self.main, bg=BG)
+        area.pack(fill="both", expand=True, padx=35, pady=(0, 28))
+
+        conteudo = self.criar_card(area)
+
+        pesquisa = self.pesquisa(conteudo)
+
+        tabela = self.criar_tabela(
+            conteudo,
+            ("Nome", "Horário", "Limite de participantes", "Status"),
+            self.atividades
+        )
+
+        pesquisa.bind(
+            "<KeyRelease>",
+            lambda e: self.filtrar_tabela(
+                tabela, pesquisa.get(), self.atividades
+            )
+        )
+
+        tk.Button(
+            conteudo,
+            text="Excluir selecionada",
+            command=lambda: self.excluir(
+                tabela, self.atividades, "Atividades"
+            ),
+            bg="#FCE9EC",
+            fg=CORAL,
+            bd=0,
+            font=(FONT, 9, "bold"),
+            padx=12,
+            pady=8
+        ).pack(anchor="e", pady=12)
+
+    def adicionar_atividade(self):
+
+        dados = self.formulario(
+            "Nova Atividade",
+            [
+                ("Nome da atividade", ""),
+                ("Horário", "15:00"),
+                ("Limite de participantes", "20"),
+                ("Status", "Pendente")
+            ]
+        )
+
+        if dados is None:
+            return
+
+        if not dados[0] or not dados[1] or not dados[2].isdigit():
+            messagebox.showwarning(
+                "Atenção",
+                "Preencha os campos corretamente."
+            )
+            return
+
+        self.atividades.append(dados)
+        self.mostrar_tela("Atividades")
+
+    # INSCRIÇÕES
+
+    def tela_inscricoes(self):
+
+        self.cabecalho(
+            "Inscrições",
+            "Gerencie as inscrições nas atividades do luau.",
+            "♧",
+            GOLD,
+            ("＋ Nova Inscrição", self.adicionar_inscricao)
+        )
+
+        area = tk.Frame(self.main, bg=BG)
+        area.pack(fill="both", expand=True, padx=35, pady=(0, 28))
+
+        conteudo = self.criar_card(area)
+
+        pesquisa = self.pesquisa(conteudo)
+
+        tabela = self.criar_tabela(
+            conteudo,
+            ("Participante", "Atividade"),
+            self.inscricoes
+        )
+
+        pesquisa.bind(
+            "<KeyRelease>",
+            lambda e: self.filtrar_tabela(
+                tabela, pesquisa.get(), self.inscricoes
+            )
+        )
+
+        tk.Button(
+            conteudo,
+            text="Excluir selecionada",
+            command=lambda: self.excluir(
+                tabela, self.inscricoes, "Inscrições"
+            ),
+            bg="#FCE9EC",
+            fg=CORAL,
+            bd=0,
+            font=(FONT, 9, "bold"),
+            padx=12,
+            pady=8
+        ).pack(anchor="e", pady=12)
+
+    def adicionar_inscricao(self):
+
+        dados = self.formulario(
+            "Nova Inscrição",
+            [
+                ("Nome do participante", ""),
+                ("Atividade", "")
+            ]
+        )
+
+        if dados is None:
+            return
+
+        if not dados[0] or not dados[1]:
+            messagebox.showwarning(
+                "Atenção",
+                "Preencha todos os campos."
+            )
+            return
+
+        self.inscricoes.append(dados)
+        self.mostrar_tela("Inscrições")
+
+    # ALIMENTOS E BEBIDAS
+
+    def tela_itens(self):
+
+        self.cabecalho(
+            "Alimentos e Bebidas",
+            "Controle os alimentos e bebidas do evento.",
+            "♜",
+            GREEN,
+            ("＋ Novo Item", self.adicionar_item)
+        )
+
+        area = tk.Frame(self.main, bg=BG)
+        area.pack(fill="both", expand=True, padx=35, pady=(0, 28))
+
+        conteudo = self.criar_card(area)
+
+        filtro = tk.StringVar(value="Todos")
+
+        filtros = tk.Frame(conteudo, bg=WHITE)
+        filtros.pack(fill="x", pady=(0, 12))
+
+        for nome in ["Todos", "Alimento", "Bebida"]:
+
+            tk.Radiobutton(
+                filtros,
+                text=nome,
+                variable=filtro,
+                value=nome,
+                command=lambda: atualizar(),
+                bg=WHITE,
+                fg=NAVY,
+                selectcolor="#EAF2F9",
+                font=(FONT, 9)
+            ).pack(side="left", padx=8)
+
+        pesquisa = self.pesquisa(conteudo)
+
+        area_tabela = tk.Frame(conteudo, bg=WHITE)
+        area_tabela.pack(fill="both", expand=True)
+
+        def atualizar():
+
+            for widget in area_tabela.winfo_children():
+                widget.destroy()
+
+            dados = [
+                item for item in self.itens
+                if filtro.get() == "Todos"
+                or item[2] == filtro.get()
+            ]
+
+            tabela = self.criar_tabela(
+                area_tabela,
+                ("Nome", "Quantidade", "Categoria"),
+                dados
+            )
+
+            pesquisa.bind(
+                "<KeyRelease>",
+                lambda e: self.filtrar_tabela(
+                    tabela, pesquisa.get(), dados
+                )
+            )
+
+            self.tabela_itens = tabela
+
+        atualizar()
+
+        tk.Button(
+            conteudo,
+            text="Excluir selecionado",
+            command=lambda: self.excluir(
+                self.tabela_itens, self.itens,
+                "Alimentos e Bebidas"
+            ),
+            bg="#FCE9EC",
+            fg=CORAL,
+            bd=0,
+            font=(FONT, 9, "bold"),
+            padx=12,
+            pady=8
+        ).pack(anchor="e", pady=12)
+
+    def adicionar_item(self):
+
+        dados = self.formulario(
+            "Novo Item",
+            [
+                ("Nome", ""),
+                ("Quantidade", "1"),
+                ("Categoria (Alimento ou Bebida)", "Alimento")
+            ]
+        )
+
+        if dados is None:
+            return
+
+        if (
+            not dados[0]
+            or not dados[1].isdigit()
+            or dados[2] not in ["Alimento", "Bebida"]
+        ):
+            messagebox.showwarning(
+                "Atenção",
+                "Informe nome, quantidade numérica e categoria Alimento ou Bebida."
+            )
+            return
+
+        self.itens.append(dados)
+        self.mostrar_tela("Alimentos e Bebidas")
+
+    # MATERIAIS
+
+    def tela_materiais(self):
+
+        self.cabecalho(
+            "Materiais",
+            "Gerencie os materiais necessários para o evento.",
+            "⬡",
+            PURPLE,
+            ("＋ Novo Material", self.adicionar_material)
+        )
+
+        area = tk.Frame(self.main, bg=BG)
+        area.pack(fill="both", expand=True, padx=35, pady=(0, 28))
+
+        conteudo = self.criar_card(area)
+
+        pesquisa = self.pesquisa(conteudo)
+
+        tabela = self.criar_tabela(
+            conteudo,
+            ("Nome", "Quantidade", "Categoria"),
+            self.materiais
+        )
+
+        pesquisa.bind(
+            "<KeyRelease>",
+            lambda e: self.filtrar_tabela(
+                tabela, pesquisa.get(), self.materiais
+            )
+        )
+
+        tk.Button(
+            conteudo,
+            text="Excluir selecionado",
+            command=lambda: self.excluir(
+                tabela, self.materiais, "Materiais"
+            ),
+            bg="#FCE9EC",
+            fg=CORAL,
+            bd=0,
+            font=(FONT, 9, "bold"),
+            padx=12,
+            pady=8
+        ).pack(anchor="e", pady=12)
+
+    def adicionar_material(self):
+
+        dados = self.formulario(
+            "Novo Material",
+            [
+                ("Nome", ""),
+                ("Quantidade", "1"),
+                ("Categoria", "Estrutura")
+            ]
+        )
+
+        if dados is None:
+            return
+
+        if not dados[0] or not dados[1].isdigit() or not dados[2]:
+            messagebox.showwarning(
+                "Atenção",
+                "Preencha todos os campos corretamente."
+            )
+            return
+
+        self.materiais.append(dados)
+        self.mostrar_tela("Materiais")
+
+    # RESUMO
+
+    def tela_resumo(self):
+
+        self.cabecalho(
+            "Resumo do Luau",
+            "Confira como está a organização do evento.",
+            "▤",
+            CYAN
+        )
+
+        area = tk.Frame(self.main, bg=BG)
+        area.pack(fill="both", expand=True, padx=35, pady=(0, 28))
+
+        cartoes = tk.Frame(area, bg=BG)
+        cartoes.pack(fill="x", pady=(0, 18))
+
+        informacoes = [
+            ("Atividades", len(self.atividades), "#FCE9EC", CORAL),
+            ("Inscrições", len(self.inscricoes), "#FFF3D9", GOLD),
+            ("Alimentos e Bebidas", len(self.itens), "#E1F4EC", GREEN),
+            ("Materiais", len(self.materiais), "#EEE9FA", PURPLE)
+        ]
+
+        for titulo, quantidade, fundo, cor in informacoes:
+
+            quadro = tk.Frame(
+                cartoes,
+                bg=fundo,
+                highlightbackground=BORDER,
+                highlightthickness=1
+            )
+
+            quadro.pack(
+                side="left",
+                fill="both",
+                expand=True,
+                padx=5
+            )
+
+            tk.Label(
+                quadro,
                 text=titulo,
                 bg=fundo,
-                fg=TEXTO,
-                font=("Arial", 13, "bold")
-            ).pack()
-
-            self.numeros[chave] = tk.Label(
-                card,
-                text="0",
-                bg=fundo,
-                fg=TEXTO,
-                font=("Arial", 26, "bold")
-            )
-
-            self.numeros[chave].pack(expand=True)
+                fg=TEXT,
+                font=(FONT, 9, "bold")
+            ).pack(anchor="w", padx=14, pady=(15, 5))
 
             tk.Label(
-                card,
-                text=rodape,
+                quadro,
+                text=str(quantidade),
                 bg=fundo,
-                fg="#4A5568",
-                font=(FONTE, 13)
-            ).pack(side="bottom", pady=(0, 15))
+                fg=cor,
+                font=(FONT, 27, "bold")
+            ).pack(anchor="w", padx=14)
 
-    def atualizar(self):
-        resumo = self.dados["itens"].resumo()
+            tk.Label(
+                quadro,
+                text="cadastrados",
+                bg=fundo,
+                fg=MUTED,
+                font=(FONT, 8)
+            ).pack(anchor="w", padx=14, pady=(0, 15))
 
-        valores = {
-            "convidados": len(
-                como_lista(self.dados["convidados"])
-            ),
-            "atividades": len(
-                como_lista(self.dados["atividades"])
-            ),
-            "comida": resumo["comida_e_bebida"],
-            "materiais": resumo["materiais"]
-        }
+        painel = tk.Frame(
+            area,
+            bg=WHITE,
+            highlightbackground=BORDER,
+            highlightthickness=1
+        )
 
-        for chave, valor in valores.items():
-            self.numeros[chave].config(text=str(valor))
+        painel.pack(fill="both", expand=True)
+
+        tk.Label(
+            painel,
+            text="Visão geral do evento",
+            bg=WHITE,
+            fg=TEXT,
+            font=(FONT, 14, "bold")
+        ).pack(anchor="w", padx=22, pady=(20, 12))
+
+        total_itens = sum(
+            int(item[1]) for item in self.itens
+        )
+
+        total_materiais = sum(
+            int(item[1]) for item in self.materiais
+        )
+
+        confirmadas = sum(
+            1 for atividade in self.atividades
+            if atividade[3].lower() == "confirmada"
+        )
+
+        resumo = [
+            f"• {len(self.atividades)} atividades cadastradas",
+            f"• {len(self.inscricoes)} inscrições registradas",
+            f"• {total_itens} unidades de alimentos e bebidas",
+            f"• {total_materiais} unidades de materiais",
+            f"• {confirmadas} atividades confirmadas"
+        ]
+
+        for linha in resumo:
+
+            tk.Label(
+                painel,
+                text=linha,
+                bg=WHITE,
+                fg="#536477",
+                font=(FONT, 10)
+            ).pack(anchor="w", padx=25, pady=8)
 
 
-TELAS = [
-    ("atividades", TelaAtividades),
-    ("itens", TelaItens),
-    ("materiais", TelaMateriais),
-    ("resumo", TelaResumo)
-]
-
+# EXECUÇÃO DO SISTEMA
 
 if __name__ == "__main__":
 
-    try:
-        from luau.pessoas.convidado import Convidado
-
-    except ImportError:
-
-        class Convidado:
-            def __init__(self, nome):
-                self.nome = nome
-
-    itens = GerenciadorItens()
-
-    itens.cadastrar(Alimento("Hambúrguer", 50))
-    itens.cadastrar(Bebida("Refrigerante", 30))
-    itens.cadastrar(Bebida("Água", 50))
-    itens.cadastrar(Alimento("Frutas", 20))
-    itens.cadastrar(Alimento("Salgadinhos", 40))
-    itens.cadastrar(Material("Caixa de som", 2))
-
-    atividades = []
-
-    for nome, hora, tipo, status in [
-        ("Vôlei de Praia", "15:00", "Esportiva", "Confirmado"),
-        ("Caça ao Tesouro", "16:00", "Recreativa", "Confirmado"),
-        ("Aula de Dança", "17:00", "Recreativa", "Pendente"),
-        ("Futebol de Areia", "18:00", "Esportiva", "Confirmado"),
-        ("Karaokê", "20:00", "Recreativa", "Pendente")
-    ]:
-
-        atividade = criar_atividade(
-            tipo,
-            nome,
-            hora,
-            20
-        )
-
-        try:
-            atividade.status = status
-
-        except AttributeError:
-            pass
-
-        atividades.append(atividade)
-
-    dados = {
-        "itens": itens,
-        "atividades": atividades,
-        "convidados": [
-            Convidado("Ana Silva"),
-            Convidado("Bruno Santos")
-        ]
-    }
-
-    janela = tk.Tk()
-
-    janela.title("Luau")
-    janela.geometry("1150x700")
-    janela.resizable(False, False)
-
-    telas = {}
-
-    def navegar(destino):
-        if destino in telas:
-            telas[destino].atualizar()
-            telas[destino].tkraise()
-
-        elif destino == "sair":
-            janela.destroy()
-
-    for chave, classe in TELAS:
-        telas[chave] = classe(
-            janela,
-            dados,
-            navegar
-        )
-
-        telas[chave].place(
-            relwidth=1,
-            relheight=1
-        )
-
-    navegar("atividades")
-
-    janela.mainloop()
+    sistema = LuauApp()
+    sistema.mainloop()
