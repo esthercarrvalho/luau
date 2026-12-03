@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Atividades{% endblock %}
+
+{% block conteudo %}
+<header class="cabecalho">
+    <div>
+        <h1>Atividades</h1>
+        <p>Organize as atividades que acontecerão no luau.</p>
+    </div>
+    <a class="botao botao-coral" href="{{ url_for('atividades.nova') }}">＋ Nova atividade</a>
+</header>
+
+<section class="cartao-branco">
+    <form class="busca" method="get" action="{{ url_for('atividades.listar') }}" role="search">
+        <label for="busca">Buscar atividade</label>
+        <input id="busca" type="search" name="q" value="{{ busca }}" placeholder="Nome da atividade">
+        <button class="botao botao-azul" type="submit">Buscar</button>
+        {% if busca %}<a href="{{ url_for('atividades.listar') }}">Limpar</a>{% endif %}
+    </form>
+
+    {% if atividades %}
+    <div class="tabela-rolagem">
+        <table>
+            <caption class="so-leitor">Atividades do luau</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Horário</th>
+                    <th scope="col">Vagas</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in atividades %}
+                <tr>
+                    <th scope="row">{{ a.nome }}</th>
+                    <td>{{ a.tipo }}</td>
+                    <td>{{ a.horario }}</td>
+                    <td>
+                        {{ a.ocupadas }} / {{ a.limite }}
+                        {% if a.lotada %}<span class="selo selo-erro">Lotada</span>
+                        {% else %}<span class="selo selo-ok">{{ a.vagas }} livre{{ 's' if a.vagas != 1 }}</span>{% endif %}
+                    </td>
+                    <td><span class="selo {{ 'selo-ok' if a.status == 'Confirmada' else 'selo-alerta' }}">{{ a.status }}</span></td>
+                    <td class="acoes">
+                        <a href="{{ url_for('inscricoes.nova', atividade=a.id) }}">Inscrever</a>
+                        <a href="{{ url_for('atividades.editar', atividade_id=a.id) }}">Editar</a>
+                        <form method="post" action="{{ url_for('atividades.excluir', atividade_id=a.id) }}"
+                              data-confirmar="Excluir a atividade '{{ a.nome }}'?">
+                            <button class="botao-link perigo" type="submit">Excluir</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="vazio">{% if busca %}Nenhuma atividade encontrada para "{{ busca }}".{% else %}Nenhuma atividade cadastrada ainda.{% endif %}</p>
+    {% endif %}
+</section>
+{% endblock %}

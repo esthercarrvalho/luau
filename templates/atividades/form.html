@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block conteudo %}
+<header class="cabecalho">
+    <h1>{{ titulo }}</h1>
+</header>
+
+<section class="cartao-branco">
+    <form class="formulario" method="post">
+        <div class="campo">
+            <label for="nome">Nome da atividade</label>
+            <input id="nome" name="nome" type="text" value="{{ dados.nome }}" required>
+        </div>
+
+        <div class="campo">
+            <label for="tipo">Tipo</label>
+            <select id="tipo" name="tipo" required>
+                {% for t in tipos_validos %}
+                <option value="{{ t }}" {{ 'selected' if dados.tipo == t }}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="campo">
+            <label for="horario">Horário (HH:MM)</label>
+            <input id="horario" name="horario" type="time" value="{{ dados.horario }}" required>
+        </div>
+
+        <div class="campo">
+            <label for="limite">Limite de participantes</label>
+            <input id="limite" name="limite" type="number" min="1" step="1" value="{{ dados.limite }}" required>
+        </div>
+
+        <div class="campo">
+            <label for="status">Status</label>
+            <select id="status" name="status" required>
+                {% for s in status_validos %}
+                <option value="{{ s }}" {{ 'selected' if dados.status == s }}>{{ s }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="formulario-acoes">
+            <button class="botao botao-coral" type="submit">Salvar</button>
+            <a class="botao botao-neutro" href="{{ url_for('atividades.listar') }}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

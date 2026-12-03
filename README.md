@@ -1,141 +1,107 @@
 # 🌺 Luau — Sistema de Organização de Eventos
 
-Sistema desktop para organizar um luau, com cadastro de convidados e organizadores, atividades, inscrições e controle de comida, bebidas e materiais. Desenvolvido para a disciplina de **Programação Orientada a Objetos (POO)**, com interface gráfica em Tkinter.
+Sistema web para organizar um luau: convidados e organizadores, atividades, inscrições e controle de comida, bebidas e materiais. Projeto da disciplina de **Programação Orientada a Objetos**. A versão 2 evolui a aplicação Tkinter da versão 1 para **Flask + banco relacional + HTML, CSS e JavaScript**, mantendo o mesmo domínio, as regras de negócio, o encapsulamento e as exceções personalizadas.
 
----
+> **Estado do projeto:** a estrutura web, as telas de atividades, inscrições e resumo e os testes dos fluxos estão prontos. Os repositories e o banco ainda estão em desenvolvimento; até lá os dados ficam em memória e **não persistem ao reiniciar**. Veja a tabela de situação em [`docs/arquitetura.md`](docs/arquitetura.md).
 
-## 📖 Descrição
-
-O Luau reúne em um só lugar tudo o que a equipe organizadora precisa acompanhar durante o evento:
-
-- quem participa (convidados) e quem organiza;
-- quais atividades acontecem, quantas vagas têm e quem está inscrito;
-- quais alimentos, bebidas e materiais estão cadastrados e em que quantidade;
-- um resumo geral com os números do evento.
-
-O sistema foi construído aplicando os pilares da POO: classes e objetos, encapsulamento, herança, polimorfismo, exceções e relacionamento entre objetos. A interface segue o protótipo criado no Figma.
-
----
-
-## 👩‍💻 Autores
+## Autoras
 
 | Integrante | Responsabilidade |
 |---|---|
-| **Camyla** | Classes `Pessoa`, `Convidado`, `Organizador`, `Atividade`, `AtividadeEsportiva` e `AtividadeRecreativa` |
-| **Kauany** | Classes `Item`, `Alimento`, `Bebida`, `Material`, `Inscricao` e exceções do sistema |
-| **Julie** | Interface gráfica: menu principal, navegação e telas de convidados e organizadores |
-| **Esther** | Interface gráfica: telas de atividades, inscrições, alimentos, bebidas, materiais e resumo do luau |
+| **Camyla** | Pessoas e atividades: models, repositories, services e testes; UML e casos de uso |
+| **Kauany** | Banco de dados, itens, inscrições e exceções: models, repositories, services e testes; DER e descrição das tabelas |
+| **Julie** | Telas de pessoas e itens, CSS e JS globais, documento de visão |
+| **Esther** | Estrutura do projeto, esqueleto Flask, telas de atividades, inscrições e resumo, README, arquitetura e revisão final |
 
----
+## Funcionalidades
 
-## ✨ Funcionalidades
+- **Atividades:** cadastrar, buscar, editar e excluir atividades esportivas e recreativas, com horário, limite de participantes e status.
+- **Inscrições:** inscrever convidados, cancelar (a vaga é liberada) e acompanhar as vagas de cada atividade, com mensagens claras para atividade lotada e inscrição duplicada.
+- **Resumo do luau:** totais de convidados, organizadores, atividades, inscrições, alimentos, bebidas e materiais.
+- **Convidados, organizadores, comida e bebidas, materiais:** telas em desenvolvimento (Julie).
 
-- 👥 **Convidados e organizadores:** cadastro, busca, edição e exclusão.
-- 📅 **Atividades:** criação de atividades esportivas e recreativas, com horário, limite de participantes e status.
-- 📝 **Inscrições:** inscrição de convidados em atividades, com controle de vagas e bloqueio de inscrição duplicada.
-- 🍴 **Comida e bebidas:** cadastro de alimentos e bebidas, com filtro por categoria e detalhes de cada item.
-- 📦 **Materiais:** controle dos materiais necessários para o evento.
-- 📋 **Resumo do luau:** painel com a quantidade de convidados, atividades, itens de comida e bebida e materiais.
-- 🔍 **Busca e paginação** nas listas.
-- ⚠️ **Validações:** nomes vazios, quantidades negativas, atividades lotadas e dados inválidos geram mensagens claras na tela.
+## Pré-requisitos
 
-### Pilares de POO aplicados
+- Python 3.10 ou superior
+- Um navegador atual
 
-| Pilar | Onde aparece |
+## Instalação e execução
+
+```bash
+git clone https://github.com/esthercarrvalho/luau.git
+cd luau
+
+python -m venv .venv
+source .venv/bin/activate        # no Windows: .venv\Scripts\activate
+
+pip install -r requirements.txt
+
+python run.py
+```
+
+Abra http://127.0.0.1:5000 no navegador.
+
+Variáveis de ambiente opcionais:
+
+| Variável | Para que serve |
 |---|---|
-| Classes e objetos | Pessoas, atividades, itens e inscrições |
-| Encapsulamento | Atributos privados com `@property` e setters que validam os dados |
-| Herança | `Convidado` e `Organizador` herdam de `Pessoa`; `Alimento`, `Bebida` e `Material` herdam de `Item`; as atividades herdam de `Atividade` |
-| Polimorfismo | Cada classe filha implementa `descrever()` do seu jeito |
-| Exceções | `EventoError` e suas filhas: `AtividadeLotadaError`, `ParticipanteDuplicadoError`, `QuantidadeInvalidaError` e `DadoInvalidoError` |
-| Relacionamento entre objetos | `Inscricao` liga um `Convidado` a uma `Atividade` |
+| `LUAU_SECRET_KEY` | Chave da sessão do Flask. Sem ela, uma chave aleatória é gerada a cada execução |
+| `LUAU_DEBUG=1` | Liga o modo debug (somente em desenvolvimento) |
 
----
+Nenhuma senha ou segredo deve ser enviado ao repositório.
 
-## 🛠️ Tecnologias
+## Banco de dados
 
-- [Python 3](https://www.python.org/)
-- [Tkinter](https://docs.python.org/3/library/tkinter.html) (interface gráfica, já incluído no Python)
-- [Figma](https://www.figma.com/) (protótipo das telas)
-- Git e GitHub (versionamento)
+A configuração do banco (`schema.sql`, conexão e instruções para criar as tabelas) será documentada aqui quando a camada de persistência estiver pronta.
 
----
+## Testes
 
-## 🗂️ Estrutura do projeto
+```bash
+python -m unittest discover -s tests -t .
+```
+
+Os testes em `tests/test_fluxos_web.py` cobrem os fluxos principais pela interface web: cadastro, edição e exclusão de atividades, inscrição, inscrição duplicada, atividade lotada, cancelamento com liberação de vaga, resumo e erros inesperados.
+
+## Estrutura do projeto
 
 ```
 luau/
-├── main.py                  # ponto de entrada do sistema
-├── excecoes.py              # exceções personalizadas
-├── inscricao.py             # relaciona convidado e atividade
-├── telas_esther.py          # telas de atividades, comida e bebidas, materiais e resumo
-├── pessoas/
-│   ├── pessoa.py
-│   ├── convidado.py
-│   └── organizador.py
-├── atividades/
-│   ├── atividade.py         # classe abstrata
-│   ├── esportiva.py
-│   └── recreativa.py
-├── itens/
-│   ├── item.py              # classe abstrata
-│   ├── alimento.py
-│   ├── bebida.py
-│   ├── material.py
-│   └── gerenciador_itens.py
-├── testes_camyla.py
-├── testes_kauany.py
-└── docs/                    # documentação do projeto
+├── run.py                   # ponto de entrada
+├── config.py                # configurações
+├── requirements.txt
+├── app/
+│   ├── __init__.py          # fábrica create_app()
+│   ├── errors.py            # tratamento de erros
+│   ├── routes/              # rotas web (blueprints)
+│   ├── services/            # casos de uso
+│   ├── models/              # classes do domínio
+│   ├── repositories/        # acesso ao banco
+│   └── exceptions/          # exceções personalizadas
+├── templates/               # HTML (base.html, telas)
+├── static/                  # css/ e js/
+├── tests/                   # testes automatizados
+└── docs/                    # visão, arquitetura, diagramas
 ```
 
----
+Os arquivos da versão 1 (`main.py`, `telas_esther.py`, `tela_julie.py`, `pessoas/`, `itens/`, `inscricao.py`, `excecoes.py`, `testes_kauany.py`) continuam na raiz até serem movidos para `app/` e `tests/`. Depois da migração, esta seção deve ser atualizada.
 
-## 📋 Pré-requisitos
+## Arquitetura
 
-- **Python 3.10 ou superior**
-- **Tkinter** (já vem com o instalador oficial do Python no Windows e no macOS; no Linux: `sudo apt install python3-tk`)
+A rota chama o service, o service chama o repository e o repository devolve objetos do model. Só `repositories/` escreve SQL. A descrição completa, o fluxo de uma operação e o contrato entre as camadas estão em [`docs/arquitetura.md`](docs/arquitetura.md).
 
-Para conferir:
+## Documentação e links
 
-```bash
-python --version
-python -m tkinter
-```
+- [Arquitetura](docs/arquitetura.md)
+- [Documento de visão](docs/Documento%20de%20Vis%C3%A3o%20%E2%80%94%20Luau.pdf)
+- 🎨 [Protótipo no Figma](https://www.figma.com/design/X4fpoP2h1sRjUcDg5Iix5x/Luau---POO?node-id=0-1&t=1oum6a2kbCLSq8Bn-1)
+- 📁 [Documentação do projeto (Google Docs)](https://docs.google.com/document/d/1Ga3x1aWDGwEelz5g9z7fuLs41-DRnisP8qcn2T6c4AE/edit?usp=sharing)
+- 🖼️ [Slide inicial](https://canva.link/c0rvir2b1l70wk6)
 
----
+## Trabalho em equipe
 
-## ▶️ Como executar
-
-1. Baixe ou clone o repositório e abra a pasta do projeto no terminal.
-
-2. Execute o arquivo principal:
-
-   ```bash
-   python main.py
-   ```
-
-3. Para rodar os testes das classes:
-
-   ```bash
-   python testes_camyla.py
-   python testes_kauany.py
-   ```
-
----
-
-## 🔗 Links
-
-- 📁 **Documentação:** https://docs.google.com/document/d/1Ga3x1aWDGwEelz5g9z7fuLs41-DRnisP8qcn2T6c4AE/edit?usp=sharing
-- 🎨 **Protótipo no Figma:** https://www.figma.com/design/X4fpoP2h1sRjUcDg5Iix5x/Luau---POO?node-id=0-1&t=1oum6a2kbCLSq8Bn-1
-- **Slide inicial:** https://canva.link/c0rvir2b1l70wk6
-
----
-
-## 🤝 Boas práticas adotadas
-
-- **Commits frequentes** e com mensagens claras. Exemplos: `Adiciona validação de quantidade no Item`, `Cria tela de atividades`, `Corrige busca na tela de materiais`.
-- Cada integrante trabalhou na sua parte, e a integração foi feita em conjunto, com testes.
-- **Nenhum segredo publicado:** o repositório não contém senhas, tokens ou dados pessoais.
+- Um branch por pessoa, commits frequentes e pequenos, com mensagem clara. Exemplos: `Adiciona validação de quantidade no Item`, `Cria tela de atividades`.
+- A integração é feita em conjunto, com testes.
+- Nenhum segredo publicado: o repositório não contém senhas, tokens ou dados pessoais. `__pycache__`, bancos locais e arquivos `.env` estão no `.gitignore`.
 
 ---
 
