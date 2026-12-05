@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Resumo{% endblock %}
+
+{% block conteudo %}
+<header class="cabecalho">
+    <div>
+        <h1>Resumo do Luau</h1>
+        <p>Confira como está a organização do evento.</p>
+    </div>
+</header>
+
+<section class="indicadores" aria-label="Totais cadastrados">
+    <article class="indicador cartao-coral"><h2>Convidados</h2><p class="numero">{{ resumo.convidados }}</p><p>cadastrados</p></article>
+    <article class="indicador cartao-roxo"><h2>Organizadores</h2><p class="numero">{{ resumo.organizadores }}</p><p>cadastrados</p></article>
+    <article class="indicador cartao-dourado"><h2>Atividades</h2><p class="numero">{{ resumo.atividades }}</p><p>cadastradas</p></article>
+    <article class="indicador cartao-ciano"><h2>Inscrições</h2><p class="numero">{{ resumo.inscricoes }}</p><p>registradas</p></article>
+    <article class="indicador cartao-verde"><h2>Alimentos e Bebidas</h2><p class="numero">{{ resumo.alimentos_e_bebidas }}</p><p>cadastrados</p></article>
+    <article class="indicador cartao-roxo"><h2>Materiais</h2><p class="numero">{{ resumo.materiais }}</p><p>cadastrados</p></article>
+</section>
+
+<section class="cartao-branco">
+    <h2>Visão geral do evento</h2>
+    <ul class="visao-geral">
+        <li>Convidados cadastrados: {{ resumo.convidados }}</li>
+        <li>Organizadores cadastrados: {{ resumo.organizadores }}</li>
+        <li>Atividades cadastradas: {{ resumo.atividades }} ({{ resumo.atividades_confirmadas }} confirmadas, {{ resumo.atividades_lotadas }} lotadas)</li>
+        <li>Inscrições registradas: {{ resumo.inscricoes }}</li>
+        <li>Unidades de alimentos e bebidas: {{ resumo.unidades_alimentos_e_bebidas }}</li>
+        <li>Unidades de materiais: {{ resumo.unidades_materiais }}</li>
+    </ul>
+</section>
+{% endblock %}

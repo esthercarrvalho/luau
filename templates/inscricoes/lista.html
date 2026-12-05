@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titulo %}Inscrições{% endblock %}
+
+{% block conteudo %}
+<header class="cabecalho">
+    <div>
+        <h1>Inscrições</h1>
+        <p>Gerencie as inscrições nas atividades do luau.</p>
+    </div>
+    <a class="botao botao-dourado" href="{{ url_for('inscricoes.nova') }}">＋ Nova inscrição</a>
+</header>
+
+<section class="cartao-branco">
+    <h2>Vagas por atividade</h2>
+    <ul class="vagas">
+        {% for a in atividades %}
+        <li class="{{ 'lotada' if a.lotada }}">
+            <a href="{{ url_for('inscricoes.listar', atividade=a.id) }}">{{ a.nome }}</a>
+            <span>{{ a.ocupadas }} / {{ a.limite }}</span>
+            <progress max="{{ a.limite }}" value="{{ a.ocupadas }}" aria-label="Vagas ocupadas em {{ a.nome }}"></progress>
+            {% if a.lotada %}<span class="selo selo-erro">Lotada</span>{% endif %}
+        </li>
+        {% else %}
+        <li>Nenhuma atividade cadastrada.</li>
+        {% endfor %}
+    </ul>
+</section>
+
+<section class="cartao-branco">
+    <form class="busca" method="get" action="{{ url_for('inscricoes.listar') }}" role="search">
+        <label for="busca">Buscar inscrição</label>
+        <input id="busca" type="search" name="q" value="{{ busca }}" placeholder="Participante ou atividade">
+        {% if atividade_id %}<input type="hidden" name="atividade" value="{{ atividade_id }}">{% endif %}
+        <button class="botao botao-azul" type="submit">Buscar</button>
+        {% if busca or atividade_id %}<a href="{{ url_for('inscricoes.listar') }}">Limpar filtros</a>{% endif %}
+    </form>
+
+    {% if inscricoes %}
+    <div class="tabela-rolagem">
+        <table>
+            <caption class="so-leitor">Inscrições registradas</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Participante</th>
+                    <th scope="col">Atividade</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in inscricoes %}
+                <tr>
+                    <th scope="row" data-label="Participante">{{ i.convidado_nome }}</th>
+                    <td data-label="Atividade">{{ i.atividade_nome }}</td>
+                    <td class="acoes" data-label="Ações">
+                        <form method="post" action="{{ url_for('inscricoes.cancelar', inscricao_id=i.id) }}"
+                              data-confirmar="Cancelar a inscrição de {{ i.convidado_nome }} em '{{ i.atividade_nome }}'?">
+                            <button class="botao-link perigo" type="submit">Cancelar inscrição</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="vazio">Nenhuma inscrição encontrada.</p>
+    {% endif %}
+</section>
+{% endblock %}

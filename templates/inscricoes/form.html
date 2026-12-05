@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}Nova inscrição{% endblock %}
+
+{% block conteudo %}
+<header class="cabecalho">
+    <h1>Nova inscrição</h1>
+</header>
+
+<section class="cartao-branco">
+    <form class="formulario" method="post">
+        <div class="campo">
+            <label for="convidado">Convidado</label>
+            <select id="convidado" name="convidado" required>
+                <option value="">Selecione…</option>
+                {% for c in convidados %}
+                <option value="{{ c.id }}" {{ 'selected' if c.id == convidado_id }}>{{ c.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="campo">
+            <label for="atividade">Atividade</label>
+            <select id="atividade" name="atividade" required>
+                <option value="">Selecione…</option>
+                {% for a in atividades %}
+                <option value="{{ a.id }}" {{ 'selected' if a.id == atividade_id }}>
+                    {{ a.nome }} — {{ a.horario }} ({{ 'lotada' if a.lotada else a.vagas ~ ' vagas' }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="formulario-acoes">
+            <button class="botao botao-dourado" type="submit">Inscrever</button>
+            <a class="botao botao-neutro" href="{{ url_for('inscricoes.listar') }}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
