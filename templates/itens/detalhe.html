@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titulo %}{{ item.nome }}{% endblock %}
+
+{% block conteudo %}
+<header class="cabecalho">
+    <div>
+        <h1>{{ item.nome }}</h1>
+        <p><a href="{{ url_for(grupo.lista) }}">← Voltar para {{ grupo.titulo|lower }}</a></p>
+    </div>
+    <div class="acoes">
+        <a class="botao botao-azul" href="{{ url_for('itens.editar', item_id=item.id) }}">Editar</a>
+        <form method="post" action="{{ url_for('itens.excluir', item_id=item.id) }}"
+              data-confirmar="Excluir o item '{{ item.nome }}'?">
+            <button class="botao botao-coral" type="submit">Excluir</button>
+        </form>
+    </div>
+</header>
+
+<section class="cartao-branco">
+    <h2>Detalhes</h2>
+    <dl class="detalhes">
+        {% for rotulo, valor in item.detalhes() %}
+        <div><dt>{{ rotulo }}</dt><dd>{{ valor }}</dd></div>
+        {% endfor %}
+    </dl>
+    <p class="descricao-item">{{ item.descrever() }}</p>
+</section>
+
+<section class="cartao-branco">
+    <h2>Ajustar estoque</h2>
+    <form class="estoque-form" method="post" action="{{ url_for('itens.estoque', item_id=item.id) }}">
+        <div class="campo">
+            <label for="quantidade">Quantidade</label>
+            <input id="quantidade" name="quantidade" type="number" min="1" step="1" value="1" inputmode="numeric" required>
+        </div>
+        <button class="botao botao-verde" type="submit" name="operacao" value="adicionar">Adicionar</button>
+        <button class="botao botao-coral" type="submit" name="operacao" value="retirar">Retirar</button>
+    </form>
+</section>
+{% endblock %}

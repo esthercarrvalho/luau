@@ -1,0 +1,14 @@
+digraph DER {
+  rankdir=LR; fontname="Helvetica"; node [shape=plaintext fontname="Helvetica" fontsize=11]; edge [fontname="Helvetica" fontsize=10];
+  labelloc=t; label="DER do Luau (SQLite)";
+  pessoas [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#102d4b"><font color="white"><b>pessoas</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> id INTEGER</td></tr><tr><td align="left">tipo TEXT (convidado | organizador)</td></tr><tr><td align="left">nome TEXT</td></tr><tr><td align="left">idade INTEGER (0..130)</td></tr><tr><td align="left">telefone TEXT</td></tr><tr><td align="left">email TEXT <b>UNIQUE</b></td></tr><tr><td align="left">funcao TEXT (só organizador)</td></tr><tr><td align="left">confirmado INTEGER (só convidado)</td></tr></table>>];
+  atividades [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#f05b70"><font color="white"><b>atividades</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> id INTEGER</td></tr><tr><td align="left">tipo TEXT (Esportiva | Recreativa)</td></tr><tr><td align="left">nome TEXT <b>UNIQUE</b></td></tr><tr><td align="left">horario TEXT (HH:MM)</td></tr><tr><td align="left">limite INTEGER (&gt; 0)</td></tr><tr><td align="left">status TEXT (Confirmada | Pendente)</td></tr></table>>];
+  inscricoes [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#f5a623"><b>inscricoes</b></td></tr>
+   <tr><td align="left"><b>PK</b> id INTEGER</td></tr><tr><td align="left"><b>FK</b> pessoa_id → pessoas.id</td></tr><tr><td align="left"><b>FK</b> atividade_id → atividades.id</td></tr><tr><td align="left">data TEXT</td></tr><tr><td align="left"><b>UNIQUE</b>(pessoa_id, atividade_id)</td></tr></table>>];
+  itens [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#2da77a"><font color="white"><b>itens</b></font></td></tr>
+   <tr><td align="left"><b>PK</b> id INTEGER</td></tr><tr><td align="left">categoria TEXT (Alimento | Bebida | Material)</td></tr><tr><td align="left">nome TEXT <b>UNIQUE</b></td></tr><tr><td align="left">quantidade INTEGER (&gt;= 0)</td></tr><tr><td align="left">validade TEXT, vegetariano INTEGER</td></tr><tr><td align="left">volume_ml REAL, alcoolica INTEGER</td></tr><tr><td align="left">reutilizavel INTEGER</td></tr></table>>];
+  pessoas -> inscricoes [label="1 : N\n(CASCADE)" arrowhead=crow];
+  atividades -> inscricoes [label="1 : N\n(RESTRICT)" arrowhead=crow];
+}

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="sem-js">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Luau{% endblock %} · Luau</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    {# global.css e global.js estendem o visual e as interações #}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global.css') }}">
+    <script>document.documentElement.className = "js";</script>
+    <script src="{{ url_for('static', filename='js/global.js') }}" defer></script>
+</head>
+<body>
+    <a class="pular-menu" href="#conteudo">Pular para o conteúdo</a>
+
+    <div class="aplicacao">
+        <nav class="menu" aria-label="Menu principal">
+            <div class="menu-topo">
+                <a class="menu-logo" href="{{ url_for('main.inicio') }}">
+                    <span class="menu-logo-icone" aria-hidden="true">🌺</span> Luau
+                </a>
+                <button class="menu-botao" type="button" aria-expanded="false"
+                        aria-controls="menu-lista" data-menu-botao>
+                    <span aria-hidden="true">☰</span><span class="so-leitor">Abrir menu</span>
+                </button>
+            </div>
+            <ul id="menu-lista">
+                {% for endpoint, rotulo, icone, grupo in menu %}
+                <li>
+                    {% set ativo = request.endpoint in grupo or (menu_ativo is defined and menu_ativo == endpoint) %}
+                    <a href="{{ url_for(endpoint) }}"
+                       class="{{ 'ativo' if ativo }}"
+                       {% if ativo %}aria-current="page"{% endif %}>
+                        <span class="menu-icone" aria-hidden="true">{{ icone }}</span>{{ rotulo }}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            <p class="menu-rodape">Organização do Luau</p>
+        </nav>
+
+        <main id="conteudo" class="principal" tabindex="-1">
+            <div class="mensagens" role="status" aria-live="polite">
+                {% for categoria, mensagem in get_flashed_messages(with_categories=true) %}
+                <p class="mensagem mensagem-{{ categoria }}">{{ mensagem }}</p>
+                {% endfor %}
+            </div>
+
+            {% block conteudo %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Início{% endblock %}
+
+{% block conteudo %}
+<section class="banner">
+    <p class="banner-pequeno">Organização do</p>
+    <h1 class="banner-titulo">Luau</h1>
+    <p class="banner-frase">Planeje, organize e aproveite cada momento!</p>
+</section>
+
+<section class="grade-cartoes" aria-label="Áreas do sistema">
+    {% for endpoint, nome, descricao, cor, icone in cartoes %}
+    <article class="cartao cartao-{{ cor }}">
+        <span class="cartao-icone" aria-hidden="true">{{ icone }}</span>
+        <h2>{{ nome }}</h2>
+        <p>{{ descricao }}</p>
+        <a class="botao botao-{{ cor }}" href="{{ url_for(endpoint) }}">Abrir <span aria-hidden="true">→</span></a>
+    </article>
+    {% endfor %}
+</section>
+{% endblock %}

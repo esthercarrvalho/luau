@@ -1,0 +1,13 @@
+digraph CasosDeUso {
+  rankdir=LR; fontname="Helvetica"; labelloc=t; label="Diagrama de casos de uso do Luau"; compound=true;
+  node [fontname="Helvetica" fontsize=10]; 
+  Org [label="Organizador\n(equipe do luau)" shape=box style="rounded,filled" fillcolor="#eee9fa"];
+  subgraph cluster_sis { label="Sistema web Luau"; style=rounded; node [shape=ellipse style=filled fillcolor="#e2f4f8"];
+    c1 [label="Gerenciar convidados\n(RF01)"]; c2 [label="Gerenciar organizadores\n(RF02)"]; c3 [label="Gerenciar atividades\n(RF03)"];
+    c4 [label="Inscrever / cancelar\ninscrição (RF04)"]; c5 [label="Gerenciar alimentos\ne bebidas (RF05)"]; c6 [label="Gerenciar materiais\n(RF06)"];
+    c7 [label="Consultar detalhes e\najustar estoque (RF07)"]; c8 [label="Ver resumo do luau\n(RF08)"]; c9 [label="Buscar e filtrar\nlistas"];
+  }
+  Org -> c1; Org -> c2; Org -> c3; Org -> c4; Org -> c5; Org -> c6; Org -> c7; Org -> c8;
+  c1 -> c9 [style=dashed label="«include»" fontsize=8]; c3 -> c9 [style=dashed label="«include»" fontsize=8]; c5 -> c9 [style=dashed label="«include»" fontsize=8];
+  c5 -> c7 [style=dashed label="«extend»" fontsize=8]; c6 -> c7 [style=dashed label="«extend»" fontsize=8];
+}

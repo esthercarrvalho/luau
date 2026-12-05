@@ -1,0 +1,19 @@
+digraph Classes {
+  rankdir=BT; fontname="Helvetica"; labelloc=t; label="Diagrama de classes do Luau";
+  node [shape=record fontname="Helvetica" fontsize=10 style=filled fillcolor="#f4f6f9"]; edge [fontname="Helvetica" fontsize=9];
+  Pessoa [label="{Pessoa|- __id\l- __nome\l- __idade\l- __telefone\l- __email\l|+ atualizar_dados()\l+ exibir_dados()\l}"];
+  Convidado [label="{Convidado|- __confirmado\l|+ confirmar_presenca()\l+ cancelar_presenca()\l}"];
+  Organizador [label="{Organizador|- __funcao\l- __convidados\l|+ cadastrar_convidado()\l+ buscar_convidado()\l+ remover_convidado()\l}"];
+  Atividade [label="{Atividade|- __id\l- __nome\l- __horario\l- __limite\l- __status\l- __ocupadas\l|+ verificar_vagas()\l+ reservar_vaga()\l+ liberar_vaga()\l+ atualizar_dados()\l}"];
+  Esportiva [label="{AtividadeEsportiva|TIPO = Esportiva\l}"]; Recreativa [label="{AtividadeRecreativa|TIPO = Recreativa\l}"];
+  Inscricao [label="{Inscricao|- __convidado\l- __atividade\l- __data\l- __registrada\l|+ registrar()\l+ cancelar()\l}"];
+  Item [label="{«abstract»\nItem|- __id\l- __nome\l- __quantidade\l|+ adicionar()\l+ retirar()\l+ definir_quantidade()\l+ detalhes()\l+ descrever()\l}"];
+  Alimento [label="{Alimento|- __validade\l- __vegetariano\l}"]; Bebida [label="{Bebida|- __volume_ml\l- __alcoolica\l|+ volume_total_ml()\l}"]; Material [label="{Material|- __reutilizavel\l}"];
+  EventoError [label="{EventoError}"]; DadoInvalidoError; QuantidadeInvalidaError; AtividadeLotadaError; ParticipanteDuplicadoError; RegistroNaoEncontradoError; ErroDePersistenciaError; RegistroDuplicadoError;
+  Convidado -> Pessoa [arrowhead=empty]; Organizador -> Pessoa [arrowhead=empty];
+  Esportiva -> Atividade [arrowhead=empty]; Recreativa -> Atividade [arrowhead=empty];
+  Alimento -> Item [arrowhead=empty]; Bebida -> Item [arrowhead=empty]; Material -> Item [arrowhead=empty];
+  Inscricao -> Convidado [label="1" arrowhead=odiamond]; Inscricao -> Atividade [label="1" arrowhead=odiamond];
+  Organizador -> Convidado [label="0..*" arrowhead=odiamond style=dashed];
+  DadoInvalidoError -> EventoError [arrowhead=empty]; QuantidadeInvalidaError -> EventoError [arrowhead=empty]; AtividadeLotadaError -> EventoError [arrowhead=empty]; ParticipanteDuplicadoError -> EventoError [arrowhead=empty]; RegistroNaoEncontradoError -> EventoError [arrowhead=empty]; ErroDePersistenciaError -> EventoError [arrowhead=empty]; RegistroDuplicadoError -> DadoInvalidoError [arrowhead=empty];
+}

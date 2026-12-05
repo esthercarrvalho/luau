@@ -1,0 +1,186 @@
+/* Estilos globais: responsividade, formulários, estados de foco e erro.
+   Carregado depois de base.css, então o que está aqui tem prioridade. */
+
+/* ---------- Campos de formulário ---------- */
+
+input[type="email"], input[type="tel"], input[type="date"], input[type="password"], textarea {
+    width: 100%;
+    padding: .55rem .7rem;
+    border: 1px solid #b7c2cf;
+    border-radius: 8px;
+    background: var(--branco);
+    color: var(--texto);
+}
+input[type="email"]:focus-visible, input[type="tel"]:focus-visible,
+input[type="date"]:focus-visible { border-color: var(--azul); }
+
+input[type="search"] { min-width: 0; }
+
+.campo-check {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+.campo-check input[type="checkbox"] {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--azul);
+}
+.campo-check label { font-weight: 600; }
+
+.rotulo { font-weight: 600; }
+.valor-fixo { margin: 0; color: var(--suave); }
+
+.grupo-categoria { display: grid; gap: 1rem; }
+.grupo-categoria[hidden] { display: none; }
+
+/* Estado de erro (aplicado pelo global.js e também ao reabrir o formulário) */
+.campo-erro input, .campo-erro select, .campo-erro textarea {
+    border-color: var(--coral);
+    background: #fff7f8;
+}
+.campo-erro > label { color: var(--erro-texto); }
+.erro-campo {
+    margin: 0;
+    color: var(--erro-texto);
+    font-size: .88rem;
+    font-weight: 600;
+}
+.erro-campo::before { content: "⚠ "; }
+
+input:disabled, button:disabled { opacity: .6; cursor: not-allowed; }
+
+/* ---------- Mensagens ---------- */
+
+.mensagem { transition: opacity .5s ease; }
+.mensagem.some { opacity: 0; }
+
+/* ---------- Selos e filtros ---------- */
+
+.selo-info { background: #e2f4f8; color: #0b5d70; }
+
+.filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+.filtros a {
+    padding: .35rem .9rem;
+    border: 1px solid var(--borda);
+    border-radius: 999px;
+    background: var(--branco);
+    color: var(--texto);
+    font-weight: 600;
+    text-decoration: none;
+}
+.filtros a:hover { background: #eef2f6; }
+.filtros a.ativo { background: var(--azul); border-color: var(--azul); color: var(--branco); }
+
+/* ---------- Detalhes do item e estoque ---------- */
+
+.detalhes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: .8rem;
+    margin: 0 0 1rem;
+}
+.detalhes div {
+    padding: .7rem .9rem;
+    border: 1px solid var(--borda);
+    border-radius: 8px;
+    background: #f9fbfd;
+}
+.detalhes dt { color: var(--suave); font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; }
+.detalhes dd { margin: .15rem 0 0; font-size: 1.1rem; font-weight: 600; }
+.descricao-item { margin: 0; color: var(--suave); font-size: .92rem; }
+
+.estoque-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .7rem;
+}
+.estoque-form .campo { width: 160px; }
+
+.cabecalho .acoes form { margin: 0; }
+
+/* ---------- Menu em telas pequenas ---------- */
+
+.menu-topo { display: flex; align-items: center; justify-content: space-between; }
+.menu-botao {
+    display: none;
+    padding: .4rem .7rem;
+    border: 1px solid rgba(255, 255, 255, .45);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--branco);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.menu-botao:hover { background: rgba(255, 255, 255, .12); }
+
+/* ---------- Telas pequenas (celular) ---------- */
+
+@media (max-width: 800px) {
+    .principal { padding: 1rem .9rem 2rem; }
+    .cabecalho h1 { font-size: 1.4rem; }
+    .cabecalho > .botao { width: 100%; text-align: center; }
+
+    /* Com JavaScript, o menu vira um botão que abre a lista de telas. */
+    .js .menu-botao { display: inline-block; }
+    .js .menu ul { display: none; flex-direction: column; overflow: visible; margin-top: .6rem; }
+    .js .menu.menu-aberto ul { display: flex; }
+    .js .menu-logo { padding-bottom: 0; }
+    .js .menu li a { padding: .8rem; }
+
+    .formulario { max-width: none; }
+    .formulario-acoes .botao { flex: 1 1 140px; text-align: center; }
+    .estoque-form .campo { width: 100%; }
+    .estoque-form .botao { flex: 1 1 130px; }
+
+    /* Tabelas viram cartões: cada linha mostra "rótulo: valor". */
+    table, thead, tbody, tr, th, td { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    tbody tr {
+        margin-bottom: .8rem;
+        border: 1px solid var(--borda);
+        border-radius: var(--raio);
+        background: var(--branco);
+        padding: .3rem .9rem;
+    }
+    tbody th, tbody td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: .55rem 0;
+        text-align: right;
+        border-bottom: 1px solid var(--borda);
+    }
+    tbody tr > :last-child { border-bottom: 0; }
+    tbody th[data-label]::before, tbody td[data-label]::before {
+        content: attr(data-label);
+        flex: none;
+        color: var(--suave);
+        font-size: .8rem;
+        font-weight: 600;
+        text-align: left;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+    }
+    tbody td.acoes { justify-content: flex-start; }
+    tbody td.acoes::before { display: none; }
+}
+
+@media (max-width: 480px) {
+    .banner-titulo { font-size: 2rem; }
+    .indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .busca button, .busca a { flex: 0 0 auto; }
+}
+
+/* Respeita quem prefere menos animação */
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+}
