@@ -117,8 +117,7 @@ A rota chama o service, o service chama o repository e o repository devolve obje
 - [Diagrama de classes](docs/diagrama-classes.md) · [Casos de uso](docs/casos-de-uso.md)
 - 🎨 [Protótipo no Figma](https://www.figma.com/design/X4fpoP2h1sRjUcDg5Iix5x/Luau---POO?node-id=0-1&t=1oum6a2kbCLSq8Bn-1)
 - 📁 [Documentação do projeto (Google Docs)](https://docs.google.com/document/d/1Ga3x1aWDGwEelz5g9z7fuLs41-DRnisP8qcn2T6c4AE/edit?usp=sharing)
-- 🖼️ [Slide inicial]([https://canva.link/c0rvir2b1l70wk6](https://canva.link/c5gvajy4fro5fbd))
-
+- 🖼️ [Slides da apresentação](https://canva.link/c5gvajy4fro5fbd)
 ## Trabalho em equipe
 
 - Um branch por pessoa, commits frequentes e pequenos, com mensagem clara. Exemplos: `Adiciona validação de quantidade no Item`, `Cria tela de atividades`.
