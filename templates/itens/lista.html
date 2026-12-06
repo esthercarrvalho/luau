@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block titulo %}{{ grupo.titulo }}{% endblock %}
+
+{% block conteudo %}
+<header class="cabecalho">
+    <div>
+        <h1>{{ grupo.titulo }}</h1>
+        <p>{{ grupo.descricao }}</p>
+    </div>
+    <a class="botao botao-{{ grupo.cor }}" href="{{ url_for(grupo.nova) }}">{{ grupo.nova_label }}</a>
+</header>
+
+<section class="cartao-branco">
+    {% if grupo.categorias|length > 1 %}
+    <nav class="filtros" aria-label="Filtrar por categoria">
+        <a href="{{ url_for(grupo.lista, q=busca or None) }}" class="{{ 'ativo' if not categoria }}" {% if not categoria %}aria-current="true"{% endif %}>Todos</a>
+        {% for c in grupo.categorias %}
+        <a href="{{ url_for(grupo.lista, categoria=c, q=busca or None) }}" class="{{ 'ativo' if categoria == c }}" {% if categoria == c %}aria-current="true"{% endif %}>{{ c }}s</a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+
+    <form class="busca" method="get" action="{{ url_for(grupo.lista) }}" role="search">
+        <label for="busca">Buscar item</label>
+        <input id="busca" type="search" name="q" value="{{ busca }}" placeholder="Nome do item">
+        {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+        <button class="botao botao-azul" type="submit">Buscar</button>
+        {% if busca or categoria %}<a href="{{ url_for(grupo.lista) }}">Limpar filtros</a>{% endif %}
+    </form>
+
+    {% if itens %}
+    <div class="tabela-rolagem">
+        <table>
+            <caption class="so-leitor">{{ grupo.titulo }} do luau</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Categoria</th>
+                    <th scope="col">Quantidade</th>
+                    <th scope="col">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in itens %}
+                <tr>
+                    <th scope="row" data-label="Nome"><a href="{{ url_for('itens.detalhe', item_id=item.id) }}">{{ item.nome }}</a></th>
+                    <td data-label="Categoria"><span class="selo selo-{{ 'ok' if item.categoria == 'Alimento' else 'info' if item.categoria == 'Bebida' else 'alerta' }}">{{ item.categoria }}</span></td>
+                    <td data-label="Quantidade">{{ item.quantidade }}{% if item.quantidade == 0 %} <span class="selo selo-erro">Sem estoque</span>{% endif %}</td>
+                    <td class="acoes" data-label="Ações">
+                        <a href="{{ url_for('itens.detalhe', item_id=item.id) }}">Detalhes</a>
+                        <a href="{{ url_for('itens.editar', item_id=item.id) }}">Editar</a>
+                        <form method="post" action="{{ url_for('itens.excluir', item_id=item.id) }}"
+                              data-confirmar="Excluir o item '{{ item.nome }}'?">
+                            <button class="botao-link perigo" type="submit">Excluir</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="vazio">{% if busca or categoria %}Nenhum item encontrado com esses filtros.{% else %}Nenhum item cadastrado ainda.{% endif %}</p>
+    {% endif %}
+</section>
+{% endblock %}

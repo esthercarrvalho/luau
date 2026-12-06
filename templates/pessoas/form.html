@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block conteudo %}
+<header class="cabecalho">
+    <h1>{{ titulo }}</h1>
+</header>
+
+<section class="cartao-branco">
+    <form class="formulario" method="post">
+        <div class="campo">
+            <label for="nome">Nome</label>
+            <input id="nome" name="nome" type="text" value="{{ dados.nome }}" maxlength="120" autocomplete="name" required>
+        </div>
+
+        <div class="campo">
+            <label for="idade">Idade</label>
+            <input id="idade" name="idade" type="number" min="0" max="130" step="1" value="{{ dados.idade }}" inputmode="numeric" required>
+        </div>
+
+        <div class="campo">
+            <label for="telefone">Telefone</label>
+            <input id="telefone" name="telefone" type="tel" value="{{ dados.telefone }}" maxlength="30" autocomplete="tel" required>
+        </div>
+
+        <div class="campo">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" pattern="[^@\s]+@[^@\s]+\.[^@\s.]+" title="Informe um e-mail válido, como nome@exemplo.com." value="{{ dados.email }}" maxlength="160" autocomplete="email" required>
+        </div>
+
+        {% if chave == 'organizador' %}
+        <div class="campo">
+            <label for="funcao">Função no evento</label>
+            <input id="funcao" name="funcao" type="text" value="{{ dados.funcao }}" maxlength="80" placeholder="Ex.: Coordenação geral" required>
+        </div>
+        {% else %}
+        <div class="campo campo-check">
+            <input id="confirmado" name="confirmado" type="checkbox" {{ 'checked' if dados.confirmado }}>
+            <label for="confirmado">Presença confirmada</label>
+        </div>
+        {% endif %}
+
+        <div class="formulario-acoes">
+            <button class="botao botao-{{ tipo.cor }}" type="submit">Salvar</button>
+            <a class="botao botao-neutro" href="{{ url_for(tipo.lista) }}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
