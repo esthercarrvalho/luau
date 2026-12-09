@@ -35,8 +35,6 @@ git clone https://github.com/esthercarrvalho/luau.git
 cd luau
 
 python -m venv .venv
-source .venv/bin/activate        # no Windows: .venv\Scripts\activate
-
 pip install -r requirements.txt
 
 python popular_exemplo.py        # opcional: cadastra os dados de exemplo
